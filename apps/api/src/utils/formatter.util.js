@@ -16,7 +16,7 @@ const buildPaginationQuery = (query) => {
 
 const sanitizeSearch = (search) => {
   if (!search) return undefined;
-  return search.trim().replace(/[%_]/g, '\\$&');
+  return search.trim().replace(/[%_\\]/g, '\\$&');
 };
 
 module.exports = { buildPaginationMeta, buildPaginationQuery, sanitizeSearch };

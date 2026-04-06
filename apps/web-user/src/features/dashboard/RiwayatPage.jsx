@@ -8,18 +8,21 @@ export default function RiwayatPage() {
   const [meta, setMeta] = useState(null);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
   useEffect(() => {
     setLoading(true);
+    setError(null);
     getRiwayat({ page, limit: 10 })
       .then((res) => { setData(res.data || []); setMeta(res.meta); })
-      .catch(() => {})
+      .catch(() => setError('Gagal memuat riwayat absensi. Silakan coba lagi.'))
       .finally(() => setLoading(false));
   }, [page]);
 
   return (
     <div>
       <h2 style={{ marginBottom: '1.5rem' }}>Riwayat Absensi</h2>
+      {error && <div style={{ padding: '0.75rem', background: '#ffebee', color: '#c62828', borderRadius: 6, marginBottom: '1rem' }}>{error}</div>}
       {loading ? <div>Memuat...</div> : (
         <>
           <div style={{ background: '#fff', borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.08)', overflow: 'hidden' }}>

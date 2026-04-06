@@ -72,7 +72,7 @@ const absensiKembali = async (userId, data) => {
   return prajuritRepository.updateAbsensi(activeAbsensi.id, {
     waktuKembali: new Date(),
     status: 'KEMBALI',
-    ...(data.keterangan && { keterangan: data.keterangan }),
+    ...(data.keterangan !== undefined && { keterangan: data.keterangan }),
   });
 };
 

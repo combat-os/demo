@@ -18,7 +18,11 @@ export default function LoginPage() {
     setError('');
     try {
       const data = await login(nrp, password);
-      if (data.user.role !== 'ADMIN') { setError('Akses ditolak. Hanya admin yang dapat masuk.'); return; }
+      if (data.user.role !== 'ADMIN') {
+        setError('Akses ditolak. Hanya admin yang dapat masuk.');
+        setLoading(false);
+        return;
+      }
       loginUser(data);
       navigate('/');
     } catch (err) {

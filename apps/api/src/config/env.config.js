@@ -44,4 +44,17 @@ const env = {
   ENABLE_SEEDER: process.env.ENABLE_SEEDER !== 'false',
 };
 
+// Validate required secrets in production
+if (env.NODE_ENV === 'production') {
+  const required = ['JWT_SECRET', 'JWT_REFRESH_SECRET', 'DATABASE_URL'];
+  for (const key of required) {
+    if (!process.env[key]) {
+      throw new Error(`Environment variable ${key} must be set in production`);
+    }
+  }
+  if (process.env.JWT_SECRET === 'default-secret-change-in-production') {
+    throw new Error('JWT_SECRET must be changed from default value in production');
+  }
+}
+
 module.exports = env;
