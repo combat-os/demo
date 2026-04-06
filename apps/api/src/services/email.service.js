@@ -48,7 +48,8 @@ const sendWelcomeEmail = async (user) => {
 };
 
 const sendPasswordResetEmail = async (user, resetToken) => {
-  const resetUrl = `${env.WEB_USER_URL}/reset-password?token=${resetToken}`;
+  const baseUrl = user.role === 'ADMIN' ? env.WEB_ADMIN_URL : env.WEB_USER_URL;
+  const resetUrl = `${baseUrl}/reset-password?token=${resetToken}`;
   await sendEmail({
     to: user.email,
     subject: 'Reset Password COMBAT',

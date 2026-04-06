@@ -18,8 +18,12 @@ const verifyRefreshToken = (token) => {
 };
 
 const getRefreshTokenExpiry = () => {
-  const days = 7;
-  return new Date(Date.now() + days * 24 * 60 * 60 * 1000);
+  const raw = env.JWT_REFRESH_EXPIRES_IN || '7d';
+  const match = raw.match(/^(\d+)([smhd])$/);
+  if (!match) return new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+  const [, value, unit] = match;
+  const multipliers = { s: 1000, m: 60 * 1000, h: 60 * 60 * 1000, d: 24 * 60 * 60 * 1000 };
+  return new Date(Date.now() + parseInt(value, 10) * multipliers[unit]);
 };
 
 module.exports = { generateAccessToken, generateRefreshToken, verifyToken, verifyRefreshToken, getRefreshTokenExpiry };
