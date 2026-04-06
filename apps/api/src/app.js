@@ -61,9 +61,34 @@ app.use(responseMiddleware);
 // Static files for uploads
 app.use('/uploads', express.static(path.resolve(env.UPLOAD_DIR)));
 
+// Root endpoint
+app.get('/', (req, res) => {
+  res.json({
+    success: true,
+    message: 'COMBAT API is running',
+    env: env.NODE_ENV,
+  });
+});
+
 // Health check
 app.get('/health', (req, res) => {
-  res.json({ status: 'ok', timestamp: new Date(), app: env.APP_NAME });
+  res.json({
+    status: 'ok',
+    uptime: process.uptime(),
+    timestamp: new Date().toISOString(),
+    environment: env.NODE_ENV,
+  });
+});
+
+// Info endpoint
+app.get('/info', (req, res) => {
+  // eslint-disable-next-line global-require
+  const { version } = require('../package.json');
+  res.json({
+    app: env.APP_NAME,
+    version,
+    environment: env.NODE_ENV,
+  });
 });
 
 // API Routes
