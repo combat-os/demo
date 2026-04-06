@@ -19,8 +19,8 @@ router.get('/absensi/riwayat', prajuritController.getRiwayat);
 // Admin: manage prajurit
 router.get('/', authorize('ADMIN'), prajuritController.getAll);
 router.get('/:id', authorize('ADMIN'), prajuritController.getById);
-router.post('/', authorize('ADMIN'), validate(createPrajuritSchema), prajuritController.create);
-router.put('/:id', authorize('ADMIN'), validate(updatePrajuritSchema), prajuritController.update);
+router.post('/', authorize('ADMIN'), upload.single('foto'), prajuritController.create);
+router.put('/:id', authorize('ADMIN'), upload.single('foto'), prajuritController.update);
 router.delete('/:id', authorize('ADMIN'), prajuritController.remove);
 
 module.exports = router;

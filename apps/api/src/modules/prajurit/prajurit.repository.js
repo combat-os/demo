@@ -1,15 +1,15 @@
 const prisma = require('../../config/database.config');
 
 const findById = async (id) => {
-  return prisma.prajurit.findUnique({ where: { id }, include: { user: { select: { id: true, nrp: true, nama: true, email: true, role: true, isActive: true } } } });
+  return prisma.prajurit.findFirst({ where: { id, deletedAt: null }, include: { user: { select: { id: true, nrp: true, nama: true, email: true, role: true, isActive: true } } } });
 };
 
 const findByUserId = async (userId) => {
-  return prisma.prajurit.findUnique({ where: { userId }, include: { user: { select: { id: true, nrp: true, nama: true, email: true, role: true, isActive: true } } } });
+  return prisma.prajurit.findFirst({ where: { userId, deletedAt: null }, include: { user: { select: { id: true, nrp: true, nama: true, email: true, role: true, isActive: true } } } });
 };
 
 const findAll = async ({ skip = 0, take = 10, search, satuan } = {}) => {
-  const where = {};
+  const where = { deletedAt: null };
   if (search) {
     where.OR = [
       { jabatan: { contains: search, mode: 'insensitive' } },
@@ -43,8 +43,8 @@ const update = async (id, data) => {
   return prisma.prajurit.update({ where: { id }, data, include: { user: { select: { id: true, nrp: true, nama: true, email: true } } } });
 };
 
-const remove = async (id) => {
-  return prisma.prajurit.delete({ where: { id } });
+const softDelete = async (id) => {
+  return prisma.prajurit.update({ where: { id }, data: { deletedAt: new Date() } });
 };
 
 // Absensi
@@ -85,6 +85,6 @@ const updateAbsensi = async (id, data) => {
 };
 
 module.exports = {
-  findById, findByUserId, findAll, create, update, remove,
+  findById, findByUserId, findAll, create, update, softDelete,
   createAbsensi, findAbsensiById, findAbsensiByPrajuritId, findLatestActiveAbsensi, updateAbsensi,
 };

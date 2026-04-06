@@ -1,19 +1,23 @@
 const prisma = require('../../config/database.config');
 
 const findById = async (id) => {
+  return prisma.user.findFirst({ where: { id, deletedAt: null } });
+};
+
+const findDeletedById = async (id) => {
   return prisma.user.findUnique({ where: { id } });
 };
 
 const findByNrp = async (nrp) => {
-  return prisma.user.findUnique({ where: { nrp } });
+  return prisma.user.findFirst({ where: { nrp, deletedAt: null } });
 };
 
 const findByEmail = async (email) => {
-  return prisma.user.findUnique({ where: { email } });
+  return prisma.user.findFirst({ where: { email, deletedAt: null } });
 };
 
 const findAll = async ({ skip = 0, take = 10, search, role } = {}) => {
-  const where = {};
+  const where = { deletedAt: null };
   if (search) {
     where.OR = [
       { nama: { contains: search, mode: 'insensitive' } },
@@ -39,8 +43,16 @@ const update = async (id, data) => {
   return prisma.user.update({ where: { id }, data });
 };
 
+const softDelete = async (id) => {
+  return prisma.user.update({ where: { id }, data: { deletedAt: new Date(), isActive: false } });
+};
+
+const restore = async (id) => {
+  return prisma.user.update({ where: { id }, data: { deletedAt: null, isActive: true } });
+};
+
 const remove = async (id) => {
   return prisma.user.delete({ where: { id } });
 };
 
-module.exports = { findById, findByNrp, findByEmail, findAll, create, update, remove };
+module.exports = { findById, findDeletedById, findByNrp, findByEmail, findAll, create, update, softDelete, restore, remove };

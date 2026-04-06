@@ -19,30 +19,33 @@ enum StatusAbsensi {
 }
 
 model User {
-  id        String   @id @default(cuid())
-  nrp       String   @unique
+  id        String    @id @default(cuid())
+  nrp       String    @unique
   nama      String
-  email     String   @unique
+  email     String    @unique
   password  String
-  role      Role     @default(PRAJURIT)
-  isActive  Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  role      Role      @default(PRAJURIT)
+  isActive  Boolean   @default(true)
+  deletedAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
 
   prajurit        Prajurit?
   refreshTokens   RefreshToken[]
   approvedAbsensi Absensi[]      @relation("ApprovedBy")
 
+  @@index([role, isActive])
   @@map("users")
 }
 
 model Prajurit {
-  id      String  @id @default(cuid())
-  userId  String  @unique
-  pangkat String
-  satuan  String
-  jabatan String
-  foto    String?
+  id        String    @id @default(cuid())
+  userId    String    @unique
+  pangkat   String
+  satuan    String
+  jabatan   String
+  foto      String?
+  deletedAt DateTime?
 
   user    User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   absensi Absensi[]
@@ -66,6 +69,8 @@ model Absensi {
   prajurit   Prajurit @relation(fields: [prajuritId], references: [id], onDelete: Cascade)
   approvedBy User?    @relation("ApprovedBy", fields: [approvedById], references: [id])
 
+  @@index([prajuritId, createdAt])
+  @@index([status])
   @@map("absensi")
 }
 
@@ -78,5 +83,6 @@ model RefreshToken {
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@index([expiresAt])
   @@map("refresh_tokens")
 }

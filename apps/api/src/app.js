@@ -4,11 +4,13 @@ const helmet = require('helmet');
 const compression = require('compression');
 const morgan = require('morgan');
 const swaggerUi = require('swagger-ui-express');
+const path = require('path');
 
 const { corsOptions, helmetOptions } = require('./config/security.config');
 const { responseMiddleware } = require('./core/response/response.util');
 const { errorHandler, notFoundHandler } = require('./middleware/error.middleware');
 const { generalLimiter } = require('./middleware/rate-limit.middleware');
+const { requestIdMiddleware } = require('./middleware/request-id.middleware');
 const env = require('./config/env.config');
 const logger = require('./config/logger.config');
 const swaggerSpec = require('./docs/swagger');
@@ -21,20 +23,44 @@ const adminRoutes = require('./modules/admin/admin.routes');
 
 const app = express();
 
+// Request ID
+app.use(requestIdMiddleware);
+
 // Security middleware
 app.use(helmet(helmetOptions));
 app.use(cors(corsOptions));
 
-// Body parsing
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ extended: true }));
+// Body parsing (limit reduced to 1mb to prevent large-payload attacks)
+app.use(express.json({ limit: '1mb' }));
+app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
 // Compression
 app.use(compression());
 
-// Logging
+// Logging with request ID and response time
+morgan.token('reqid', (req) => req.id || '-');
+morgan.token('response-time-ms', (req, res) => {
+  const rt = res.getHeader('X-Response-Time');
+  return rt ? `${rt}ms` : '-';
+});
+
+app.use((req, res, next) => {
+  const start = Date.now();
+  res.on('finish', () => {
+    const duration = Date.now() - start;
+    logger.info(`${req.method} ${req.originalUrl} ${res.statusCode} ${duration}ms`, {
+      requestId: req.id,
+      method: req.method,
+      url: req.originalUrl,
+      statusCode: res.statusCode,
+      responseTime: duration,
+    });
+  });
+  next();
+});
+
 app.use(morgan('combined', {
-  stream: { write: (msg) => logger.info(msg.trim()) },
+  stream: { write: () => {} }, // handled by custom logger above
   skip: (req) => req.url === '/health',
 }));
 
@@ -44,8 +70,8 @@ app.use(generalLimiter);
 // Response helpers
 app.use(responseMiddleware);
 
-// Static files
-app.use('/uploads', express.static('uploads'));
+// Static files for uploads
+app.use('/uploads', express.static(path.resolve(env.UPLOAD_DIR)));
 
 // Health check
 app.get('/health', (req, res) => {

@@ -54,4 +54,13 @@ const remove = async (req, res, next) => {
   }
 };
 
-module.exports = { getAll, getById, create, update, changePassword, remove };
+const restore = async (req, res, next) => {
+  try {
+    const user = await userService.restore(req.params.id);
+    return res.success(user, 'User berhasil dipulihkan');
+  } catch (err) {
+    next(err);
+  }
+};
+
+module.exports = { getAll, getById, create, update, changePassword, remove, restore };

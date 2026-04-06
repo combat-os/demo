@@ -37,4 +37,22 @@ const getMe = async (req, res, next) => {
   }
 };
 
-module.exports = { login, refresh, logout, getMe };
+const forgotPassword = async (req, res, next) => {
+  try {
+    await authService.forgotPassword(req.body.email);
+    return res.success(null, 'Jika email terdaftar, link reset password telah dikirim');
+  } catch (err) {
+    next(err);
+  }
+};
+
+const resetPassword = async (req, res, next) => {
+  try {
+    await authService.resetPassword(req.body.token, req.body.newPassword);
+    return res.success(null, 'Password berhasil direset. Silakan login dengan password baru');
+  } catch (err) {
+    next(err);
+  }
+};
+
+module.exports = { login, refresh, logout, getMe, forgotPassword, resetPassword };

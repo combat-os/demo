@@ -6,6 +6,7 @@ const ERROR_CODES = {
   TOKEN_EXPIRED: { code: 'TOKEN_EXPIRED', statusCode: 401, message: 'Token sudah kadaluarsa' },
   TOKEN_INVALID: { code: 'TOKEN_INVALID', statusCode: 401, message: 'Token tidak valid' },
   REFRESH_TOKEN_INVALID: { code: 'REFRESH_TOKEN_INVALID', statusCode: 401, message: 'Refresh token tidak valid' },
+  RESET_TOKEN_INVALID: { code: 'RESET_TOKEN_INVALID', statusCode: 400, message: 'Token reset password tidak valid atau sudah kadaluarsa' },
 
   // User errors
   USER_NOT_FOUND: { code: 'USER_NOT_FOUND', statusCode: 404, message: 'User tidak ditemukan' },
