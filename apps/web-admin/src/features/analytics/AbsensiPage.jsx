@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import { getAllAbsensi } from '../../services/admin.service.js';
 
+const CSV_EXPORT_LIMIT = 5000;
+
 const formatDateTime = (dt) => dt ? new Date(dt).toLocaleString('id-ID') : '-';
 
 const exportCSV = (rows, filename) => {
@@ -58,7 +60,7 @@ export default function AbsensiPage() {
     setExportLoading(true);
     try {
       const res = await getAllAbsensi({
-        limit: 5000,
+        limit: CSV_EXPORT_LIMIT,
         search: search || undefined,
         status: status || undefined,
         startDate: startDate || undefined,

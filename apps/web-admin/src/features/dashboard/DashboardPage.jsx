@@ -3,6 +3,7 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, Responsive
 import { getDashboard, getAllAbsensi } from '../../services/admin.service.js';
 
 const POLL_INTERVAL_MS = 30_000;
+const MAX_CHART_RECORDS = 500;
 
 const StatCard = ({ label, value, color, icon }) => (
   <div style={{ background: '#fff', borderRadius: 8, padding: '1.5rem', boxShadow: '0 2px 8px rgba(0,0,0,0.08)', borderLeft: `4px solid ${color}` }}>
@@ -24,8 +25,8 @@ export default function DashboardPage() {
   const [satuanList, setSatuanList] = useState([]);
   const timerRef = useRef(null);
 
-  const fetchAll = useCallback(async (silent = false) => {
-    if (!silent) setLoading(true);
+  const fetchAll = useCallback(async (isBackgroundRefresh = false) => {
+    if (!isBackgroundRefresh) setLoading(true);
     else setRefreshing(true);
     try {
       const [dashboard, absensiRes] = await Promise.all([
@@ -54,7 +55,7 @@ export default function DashboardPage() {
         });
       }
 
-      const absensiAll = await getAllAbsensi({ limit: 500, startDate: days[0].date, endDate: days[6].date });
+      const absensiAll = await getAllAbsensi({ limit: MAX_CHART_RECORDS, startDate: days[0].date, endDate: days[6].date });
       (absensiAll.data || []).forEach((a) => {
         const dateStr = new Date(a.createdAt).toISOString().slice(0, 10);
         const day = days.find(d => d.date === dateStr);

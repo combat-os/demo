@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, LineChart, Line } from 'recharts';
 import { getAnalytics, getAllAbsensi } from '../../services/admin.service.js';
 
+const CSV_EXPORT_LIMIT = 5000;
+
 const exportCSV = (rows, filename) => {
   if (!rows.length) return;
   const headers = Object.keys(rows[0]);
@@ -64,7 +66,7 @@ export default function AnalyticsPage() {
   const handleExport = async () => {
     setExportLoading(true);
     try {
-      const res = await getAllAbsensi({ limit: 5000, startDate: startDate || undefined, endDate: endDate || undefined });
+      const res = await getAllAbsensi({ limit: CSV_EXPORT_LIMIT, startDate: startDate || undefined, endDate: endDate || undefined });
       const rows = (res.data || []).map(a => ({
         Tanggal: new Date(a.createdAt).toLocaleDateString('id-ID'),
         NRP: a.prajurit?.user?.nrp || '',
