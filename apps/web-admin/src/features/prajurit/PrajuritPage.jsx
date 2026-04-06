@@ -10,6 +10,7 @@ export default function PrajuritPage() {
   const [meta, setMeta] = useState(null);
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
+  const [satuanFilter, setSatuanFilter] = useState('');
   const [loading, setLoading] = useState(true);
   const [availableUsers, setAvailableUsers] = useState([]);
   const [modalOpen, setModalOpen] = useState(false);
@@ -19,13 +20,13 @@ export default function PrajuritPage() {
 
   const fetchData = () => {
     setLoading(true);
-    getAllPrajurit({ page, limit: 10, search: search || undefined })
+    getAllPrajurit({ page, limit: 10, search: search || undefined, satuan: satuanFilter || undefined })
       .then((res) => { setData(res.data || []); setMeta(res.meta); })
       .catch(() => toast.error('Gagal memuat data prajurit'))
       .finally(() => setLoading(false));
   };
 
-  useEffect(fetchData, [page, search]);
+  useEffect(fetchData, [page, search, satuanFilter]);
 
   const openCreate = () => {
     getAllUsers({ limit: 100 })
@@ -78,12 +79,18 @@ export default function PrajuritPage() {
         </button>
       </div>
 
-      <div style={{ marginBottom: '1rem', display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
+      <div style={{ marginBottom: '1rem', display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
         <input
-          style={{ padding: '0.5rem 0.75rem', border: '1px solid #ccc', borderRadius: 4, width: 300 }}
+          style={{ padding: '0.5rem 0.75rem', border: '1px solid #ccc', borderRadius: 4, width: 280 }}
           placeholder="Cari nama, NRP, satuan..."
           value={search}
           onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+        />
+        <input
+          style={{ padding: '0.5rem 0.75rem', border: '1px solid #ccc', borderRadius: 4, width: 180 }}
+          placeholder="Filter satuan..."
+          value={satuanFilter}
+          onChange={(e) => { setSatuanFilter(e.target.value); setPage(1); }}
         />
         {meta && <span style={{ color: '#666', fontSize: '0.875rem' }}>Total: {meta.total} prajurit</span>}
       </div>
@@ -128,10 +135,10 @@ export default function PrajuritPage() {
             </table>
           </div>
           {meta && meta.totalPages > 1 && (
-            <div style={{ display: 'flex', justifyContent: 'center', gap: '0.5rem', marginTop: '1rem' }}>
-              <button onClick={() => setPage(p => p - 1)} disabled={!meta.hasPrevPage} style={{ padding: '0.375rem 0.875rem', cursor: 'pointer' }}>← Sebelumnya</button>
-              <span style={{ padding: '0.375rem 0.875rem' }}>Halaman {page} / {meta.totalPages}</span>
-              <button onClick={() => setPage(p => p + 1)} disabled={!meta.hasNextPage} style={{ padding: '0.375rem 0.875rem', cursor: 'pointer' }}>Berikutnya →</button>
+            <div style={{ display: 'flex', justifyContent: 'center', gap: '0.5rem', marginTop: '1rem', alignItems: 'center' }}>
+              <button onClick={() => setPage(p => p - 1)} disabled={!meta.hasPrevPage} style={{ padding: '0.375rem 0.875rem', cursor: 'pointer', borderRadius: 4, border: '1px solid #ccc', background: meta.hasPrevPage ? '#fff' : '#f5f5f5' }}>← Sebelumnya</button>
+              <span style={{ padding: '0.375rem 0.875rem', color: '#666', fontSize: '0.875rem' }}>Halaman {page} / {meta.totalPages}</span>
+              <button onClick={() => setPage(p => p + 1)} disabled={!meta.hasNextPage} style={{ padding: '0.375rem 0.875rem', cursor: 'pointer', borderRadius: 4, border: '1px solid #ccc', background: meta.hasNextPage ? '#fff' : '#f5f5f5' }}>Berikutnya →</button>
             </div>
           )}
         </>

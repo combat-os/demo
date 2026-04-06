@@ -1,18 +1,13 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { getDashboard, getAllAbsensi } from '../../services/admin.service.js';
 
-const StatCard = ({ label, value, color, icon, trend }) => (
+const POLL_INTERVAL_MS = 30_000;
+
+const StatCard = ({ label, value, color, icon }) => (
   <div style={{ background: '#fff', borderRadius: 8, padding: '1.5rem', boxShadow: '0 2px 8px rgba(0,0,0,0.08)', borderLeft: `4px solid ${color}` }}>
     <div style={{ color: '#666', fontSize: '0.875rem', marginBottom: '0.5rem' }}>{icon} {label}</div>
-    <div style={{ display: 'flex', alignItems: 'flex-end', gap: '0.5rem' }}>
-      <div style={{ fontSize: '2rem', fontWeight: 700, color }}>{value ?? '—'}</div>
-      {trend !== undefined && (
-        <div style={{ fontSize: '0.75rem', color: trend >= 0 ? '#2e7d32' : '#c62828', marginBottom: 6 }}>
-          {trend >= 0 ? '▲' : '▼'} {Math.abs(trend)}
-        </div>
-      )}
-    </div>
+    <div style={{ fontSize: '2rem', fontWeight: 700, color }}>{value ?? '—'}</div>
   </div>
 );
 
@@ -23,53 +18,91 @@ export default function DashboardPage() {
   const [currentlyOut, setCurrentlyOut] = useState([]);
   const [chartData, setChartData] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [lastUpdated, setLastUpdated] = useState(null);
+  const [satuanFilter, setSatuanFilter] = useState('');
+  const [satuanList, setSatuanList] = useState([]);
+  const timerRef = useRef(null);
 
-  useEffect(() => {
-    const fetchAll = async () => {
-      try {
-        const [dashboard, absensiRes] = await Promise.all([
-          getDashboard(),
-          getAllAbsensi({ limit: 100, status: 'KELUAR' }),
-        ]);
-        setData(dashboard);
-        setCurrentlyOut(absensiRes.data?.filter(a => !a.waktuKembali) || []);
+  const fetchAll = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
+    else setRefreshing(true);
+    try {
+      const [dashboard, absensiRes] = await Promise.all([
+        getDashboard(),
+        getAllAbsensi({ limit: 200, status: 'KELUAR' }),
+      ]);
+      setData(dashboard);
 
-        // Build weekly chart data
-        const days = [];
-        for (let i = 6; i >= 0; i--) {
-          const d = new Date();
-          d.setDate(d.getDate() - i);
-          days.push({
-            label: d.toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric' }),
-            date: d.toISOString().slice(0, 10),
-            KELUAR: 0,
-            KEMBALI: 0,
-          });
-        }
+      const outList = (absensiRes.data || []).filter(a => !a.waktuKembali);
+      setCurrentlyOut(outList);
 
-        const absensiAll = await getAllAbsensi({ limit: 500, startDate: days[0].date, endDate: days[6].date });
-        (absensiAll.data || []).forEach((a) => {
-          const dateStr = new Date(a.createdAt).toISOString().slice(0, 10);
-          const day = days.find(d => d.date === dateStr);
-          if (day) day[a.status] = (day[a.status] || 0) + 1;
+      // Collect unique satuan
+      const satuans = [...new Set(outList.map(a => a.prajurit?.satuan).filter(Boolean))].sort();
+      setSatuanList(satuans);
+
+      // Build weekly chart data
+      const days = [];
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date();
+        d.setDate(d.getDate() - i);
+        days.push({
+          label: d.toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric' }),
+          date: d.toISOString().slice(0, 10),
+          KELUAR: 0,
+          KEMBALI: 0,
         });
-        setChartData(days);
-      } catch {
-        // silently fail
-      } finally {
-        setLoading(false);
       }
-    };
-    fetchAll();
+
+      const absensiAll = await getAllAbsensi({ limit: 500, startDate: days[0].date, endDate: days[6].date });
+      (absensiAll.data || []).forEach((a) => {
+        const dateStr = new Date(a.createdAt).toISOString().slice(0, 10);
+        const day = days.find(d => d.date === dateStr);
+        if (day) day[a.status] = (day[a.status] || 0) + 1;
+      });
+      setChartData(days);
+      setLastUpdated(new Date());
+    } catch {
+      // silently fail
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
   }, []);
+
+  // Initial load + polling
+  useEffect(() => {
+    fetchAll(false);
+    timerRef.current = setInterval(() => fetchAll(true), POLL_INTERVAL_MS);
+    return () => clearInterval(timerRef.current);
+  }, [fetchAll]);
+
+  const handleManualRefresh = () => {
+    clearInterval(timerRef.current);
+    fetchAll(true);
+    timerRef.current = setInterval(() => fetchAll(true), POLL_INTERVAL_MS);
+  };
+
+  const filteredOut = satuanFilter
+    ? currentlyOut.filter(a => a.prajurit?.satuan === satuanFilter)
+    : currentlyOut;
 
   if (loading) return <div style={{ padding: '2rem', color: '#666' }}>Memuat dashboard...</div>;
 
   return (
     <div>
-      <h2 style={{ marginBottom: '0.25rem' }}>Dashboard</h2>
-      <p style={{ color: '#666', marginBottom: '2rem', marginTop: 0, fontSize: '0.875rem' }}>
-        Pembaruan: {data?.updatedAt ? new Date(data.updatedAt).toLocaleString('id-ID') : '-'}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+        <h2 style={{ margin: 0 }}>Dashboard</h2>
+        <button
+          onClick={handleManualRefresh}
+          disabled={refreshing}
+          style={{ background: '#e3f2fd', color: '#1565c0', border: '1px solid #bbdefb', padding: '0.375rem 0.875rem', borderRadius: 4, fontSize: '0.8rem', cursor: 'pointer', opacity: refreshing ? 0.6 : 1 }}
+        >
+          {refreshing ? '⟳ Memperbarui...' : '⟳ Refresh'}
+        </button>
+      </div>
+      <p style={{ color: '#666', marginBottom: '2rem', marginTop: '0.25rem', fontSize: '0.8rem' }}>
+        Auto-refresh setiap 30 detik · Terakhir diperbarui: {lastUpdated ? lastUpdated.toLocaleTimeString('id-ID') : '-'}
       </p>
 
       {/* Stat Cards */}
@@ -98,28 +131,41 @@ export default function DashboardPage() {
         </div>
 
         {/* Currently Out List */}
-        <div style={{ background: '#fff', borderRadius: 8, padding: '1.5rem', boxShadow: '0 2px 8px rgba(0,0,0,0.08)', overflowY: 'auto', maxHeight: 280 }}>
-          <h4 style={{ margin: '0 0 1rem', fontSize: '0.9rem', color: '#444' }}>🚪 Saat Ini di Luar ({currentlyOut.length})</h4>
-          {currentlyOut.length === 0 ? (
-            <p style={{ color: '#666', fontSize: '0.875rem', textAlign: 'center', marginTop: '2rem' }}>Semua prajurit berada di satuan</p>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-              {currentlyOut.slice(0, 8).map((a) => (
-                <div key={a.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.5rem', background: '#fff8f8', borderRadius: 4, border: '1px solid #ffcdd2' }}>
-                  <div>
-                    <div style={{ fontWeight: 600, fontSize: '0.875rem' }}>{a.prajurit?.user?.nama}</div>
-                    <div style={{ color: '#666', fontSize: '0.75rem' }}>{a.keperluan}</div>
+        <div style={{ background: '#fff', borderRadius: 8, padding: '1.5rem', boxShadow: '0 2px 8px rgba(0,0,0,0.08)', display: 'flex', flexDirection: 'column' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+            <h4 style={{ margin: 0, fontSize: '0.9rem', color: '#444' }}>🚪 Saat Ini di Luar ({filteredOut.length})</h4>
+            {satuanList.length > 0 && (
+              <select
+                value={satuanFilter}
+                onChange={(e) => setSatuanFilter(e.target.value)}
+                style={{ padding: '0.25rem 0.5rem', border: '1px solid #ccc', borderRadius: 4, fontSize: '0.8rem' }}
+              >
+                <option value="">Semua Satuan</option>
+                {satuanList.map(s => <option key={s} value={s}>{s}</option>)}
+              </select>
+            )}
+          </div>
+          <div style={{ flex: 1, overflowY: 'auto', maxHeight: 220 }}>
+            {filteredOut.length === 0 ? (
+              <p style={{ color: '#666', fontSize: '0.875rem', textAlign: 'center', marginTop: '2rem' }}>
+                {satuanFilter ? `Tidak ada yang keluar dari ${satuanFilter}` : 'Semua prajurit berada di satuan'}
+              </p>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                {filteredOut.map((a) => (
+                  <div key={a.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', padding: '0.5rem', background: '#fff8f8', borderRadius: 4, border: '1px solid #ffcdd2' }}>
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                      <div style={{ fontWeight: 600, fontSize: '0.875rem' }}>{a.prajurit?.user?.nama}</div>
+                      <div style={{ color: '#888', fontSize: '0.75rem' }}>{a.prajurit?.satuan} · {a.keperluan}</div>
+                    </div>
+                    <div style={{ color: '#666', fontSize: '0.75rem', textAlign: 'right', flexShrink: 0, marginLeft: '0.5rem' }}>
+                      {new Date(a.waktuKeluar).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}
+                    </div>
                   </div>
-                  <div style={{ color: '#666', fontSize: '0.75rem', textAlign: 'right' }}>
-                    {new Date(a.waktuKeluar).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}
-                  </div>
-                </div>
-              ))}
-              {currentlyOut.length > 8 && (
-                <div style={{ color: '#666', fontSize: '0.8rem', textAlign: 'center' }}>+{currentlyOut.length - 8} lainnya</div>
-              )}
-            </div>
-          )}
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </div>

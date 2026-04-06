@@ -18,3 +18,8 @@ export const updateUser = async (id, data) => {
 export const deleteUser = async (id) => {
   await api.delete(`/users/${id}`);
 };
+
+export const restoreUser = async (id) => {
+  const res = await api.patch(`/users/${id}/restore`);
+  return res.data.data;
+};
