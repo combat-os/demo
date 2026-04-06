@@ -2,6 +2,8 @@ const prajuritRepository = require('./prajurit.repository');
 const userRepository = require('../user/user.repository');
 const { buildPaginationMeta, buildPaginationQuery } = require('../../utils/formatter.util');
 const AppError = require('../../core/errors/app-error');
+const { invalidateDashboardCache } = require('../admin/admin.service');
+const prisma = require('../../config/database.config');
 
 const getAll = async (query) => {
   const { page, limit, skip } = buildPaginationQuery(query);
@@ -41,7 +43,7 @@ const update = async (id, data) => {
 const remove = async (id) => {
   const prajurit = await prajuritRepository.findById(id);
   if (!prajurit) throw new AppError('PRAJURIT_NOT_FOUND');
-  await prajuritRepository.remove(id);
+  await prajuritRepository.softDelete(id);
 };
 
 // Absensi
@@ -52,14 +54,21 @@ const absensiKeluar = async (userId, data) => {
   const activeAbsensi = await prajuritRepository.findLatestActiveAbsensi(prajurit.id);
   if (activeAbsensi) throw new AppError('ABSENSI_ALREADY_KELUAR');
 
-  return prajuritRepository.createAbsensi({
-    prajuritId: prajurit.id,
-    waktuKeluar: new Date(),
-    keperluan: data.keperluan,
-    tujuan: data.tujuan,
-    keterangan: data.keterangan,
-    status: 'KELUAR',
+  const result = await prisma.$transaction(async (tx) => {
+    return tx.absensi.create({
+      data: {
+        prajuritId: prajurit.id,
+        waktuKeluar: new Date(),
+        keperluan: data.keperluan,
+        tujuan: data.tujuan,
+        keterangan: data.keterangan,
+        status: 'KELUAR',
+      },
+    });
   });
+
+  await invalidateDashboardCache();
+  return result;
 };
 
 const absensiKembali = async (userId, data) => {
@@ -69,11 +78,19 @@ const absensiKembali = async (userId, data) => {
   const activeAbsensi = await prajuritRepository.findLatestActiveAbsensi(prajurit.id);
   if (!activeAbsensi) throw new AppError('ABSENSI_NOT_KELUAR');
 
-  return prajuritRepository.updateAbsensi(activeAbsensi.id, {
-    waktuKembali: new Date(),
-    status: 'KEMBALI',
-    ...(data.keterangan !== undefined && { keterangan: data.keterangan }),
+  const result = await prisma.$transaction(async (tx) => {
+    return tx.absensi.update({
+      where: { id: activeAbsensi.id },
+      data: {
+        waktuKembali: new Date(),
+        status: 'KEMBALI',
+        ...(data.keterangan !== undefined && { keterangan: data.keterangan }),
+      },
+    });
   });
+
+  await invalidateDashboardCache();
+  return result;
 };
 
 const getRiwayatAbsensi = async (userId, query) => {

@@ -3,6 +3,8 @@ const { hashPassword, comparePassword } = require('../../utils/hash.util');
 const { mapUser, mapUsers } = require('./user.mapper');
 const { buildPaginationMeta, buildPaginationQuery } = require('../../utils/formatter.util');
 const AppError = require('../../core/errors/app-error');
+const emailService = require('../../services/email.service');
+const logger = require('../../config/logger.config');
 
 const getAll = async (query) => {
   const { page, limit, skip } = buildPaginationQuery(query);
@@ -26,7 +28,13 @@ const create = async (data) => {
 
   const hashedPassword = await hashPassword(data.password);
   const user = await userRepository.create({ ...data, password: hashedPassword });
-  return mapUser(user);
+  const mapped = mapUser(user);
+
+  emailService.sendWelcomeEmail(mapped).catch((err) =>
+    logger.warn(`Welcome email failed for ${mapped.email}: ${err.message}`)
+  );
+
+  return mapped;
 };
 
 const update = async (id, data) => {
@@ -56,7 +64,14 @@ const changePassword = async (id, { oldPassword, newPassword }) => {
 const remove = async (id) => {
   const user = await userRepository.findById(id);
   if (!user) throw new AppError('USER_NOT_FOUND');
-  await userRepository.remove(id);
+  await userRepository.softDelete(id);
 };
 
-module.exports = { getAll, getById, create, update, changePassword, remove };
+const restore = async (id) => {
+  const user = await userRepository.findDeletedById(id);
+  if (!user) throw new AppError('USER_NOT_FOUND');
+  const restored = await userRepository.restore(id);
+  return mapUser(restored);
+};
+
+module.exports = { getAll, getById, create, update, changePassword, remove, restore };

@@ -1,4 +1,8 @@
 const prajuritService = require('./prajurit.service');
+const { validate } = require('../../middleware/validation.middleware');
+const { createPrajuritSchema, updatePrajuritSchema } = require('./prajurit.validation');
+const { getFileUrl, deleteFile } = require('../../services/storage.service');
+const logger = require('../../config/logger.config');
 
 const getAll = async (req, res, next) => {
   try {
@@ -29,18 +33,58 @@ const getMyProfile = async (req, res, next) => {
 
 const create = async (req, res, next) => {
   try {
-    const prajurit = await prajuritService.create(req.body);
+    const { error, value } = createPrajuritSchema.validate(req.body, { abortEarly: false });
+    if (error) {
+      if (req.file) deleteFile(req.file.path);
+      const details = error.details.map((d) => d.message);
+      return res.status(422).json({ success: false, code: 'VALIDATION_ERROR', message: details[0], details });
+    }
+
+    const data = { ...value };
+    if (req.file) {
+      data.foto = getFileUrl(req.file.filename);
+    }
+
+    const prajurit = await prajuritService.create(data);
     return res.created(prajurit, 'Data prajurit berhasil dibuat');
   } catch (err) {
+    if (req.file) deleteFile(req.file.path);
     next(err);
   }
 };
 
 const update = async (req, res, next) => {
   try {
-    const prajurit = await prajuritService.update(req.params.id, req.body);
+    const { error, value } = updatePrajuritSchema.validate(req.body, { abortEarly: false });
+    if (error) {
+      if (req.file) deleteFile(req.file.path);
+      const details = error.details.map((d) => d.message);
+      return res.status(422).json({ success: false, code: 'VALIDATION_ERROR', message: details[0], details });
+    }
+
+    const data = { ...value };
+    if (req.file) {
+      // Remove old photo if exists
+      let existing = null;
+      try {
+        existing = await prajuritService.getById(req.params.id);
+      } catch (err) {
+        if (err.code !== 'PRAJURIT_NOT_FOUND') {
+          if (req.file) deleteFile(req.file.path);
+          return next(err);
+        }
+      }
+      if (existing?.foto) {
+        const oldPath = existing.foto.replace(/^.*\/uploads\//, 'uploads/');
+        deleteFile(oldPath);
+      }
+      data.foto = getFileUrl(req.file.filename);
+    }
+
+    const prajurit = await prajuritService.update(req.params.id, data);
     return res.success(prajurit, 'Data prajurit berhasil diperbarui');
   } catch (err) {
+    if (req.file) deleteFile(req.file.path);
     next(err);
   }
 };

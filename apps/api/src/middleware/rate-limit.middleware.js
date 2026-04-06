@@ -30,4 +30,32 @@ const generalLimiter = rateLimit({
   legacyHeaders: false,
 });
 
-module.exports = { loginLimiter, generalLimiter };
+const refreshTokenLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (req, res) => {
+    return res.status(429).json({
+      success: false,
+      message: 'Terlalu banyak permintaan refresh token, coba lagi nanti',
+      code: 'RATE_LIMIT_EXCEEDED',
+    });
+  },
+});
+
+const changePasswordLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 3,
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (req, res) => {
+    return res.status(429).json({
+      success: false,
+      message: 'Terlalu banyak percobaan ganti password, coba lagi dalam 1 jam',
+      code: 'RATE_LIMIT_EXCEEDED',
+    });
+  },
+});
+
+module.exports = { loginLimiter, generalLimiter, refreshTokenLimiter, changePasswordLimiter };
