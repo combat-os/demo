@@ -9,7 +9,7 @@ const mapPrajurit = (prajurit) => {
     foto: prajurit.foto || null,
     deletedAt: prajurit.deletedAt,
     user: prajurit.user || null,
-    absensi: prajurit.absensi || undefined,
+    absensi: prajurit.absensi,
   };
 };
 
