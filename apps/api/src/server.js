@@ -7,14 +7,31 @@ const { startEmailJob } = require('./jobs/email.job');
 
 console.log('Starting COMBAT API...');
 
+const connectWithRetry = async (retries = 3, delayMs = 3000) => {
+  for (let attempt = 1; attempt <= retries; attempt++) {
+    try {
+      await prisma.$connect();
+      logger.info('Database connected successfully');
+      return;
+    } catch (err) {
+      logger.error(`[db] Connection attempt ${attempt}/${retries} failed: ${err.message}`);
+      if (attempt < retries) {
+        logger.info(`[db] Retrying in ${delayMs / 1000}s...`);
+        await new Promise((resolve) => setTimeout(resolve, delayMs));
+      } else {
+        throw new Error(`Could not connect to database after ${retries} attempts: ${err.message}`);
+      }
+    }
+  }
+};
+
 const startServer = async () => {
   try {
     logger.debug(`[server] PORT: ${env.PORT}`);
     logger.debug(`[server] DATABASE_URL: ${process.env.DATABASE_URL ? 'available' : 'NOT AVAILABLE'}`);
 
-    // Test database connection
-    await prisma.$connect();
-    logger.info('Database connected successfully');
+    // Test database connection with retry
+    await connectWithRetry();
 
     const server = app.listen(env.PORT, () => {
       logger.info(`${env.APP_NAME} server running on port ${env.PORT} [${env.NODE_ENV}]`);

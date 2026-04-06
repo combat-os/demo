@@ -44,9 +44,15 @@ const env = {
   ENABLE_SEEDER: process.env.ENABLE_SEEDER !== 'false',
 };
 
+// DATABASE_URL is required in all environments — without it the server cannot run
+if (!process.env.DATABASE_URL) {
+  console.error('[env] FATAL: DATABASE_URL is required but is not set');
+  process.exit(1);
+}
+
 // Validate required secrets in production
 if (env.NODE_ENV === 'production') {
-  const required = ['JWT_SECRET', 'JWT_REFRESH_SECRET', 'DATABASE_URL'];
+  const required = ['JWT_SECRET', 'JWT_REFRESH_SECRET'];
   const missing = required.filter((key) => !process.env[key]);
   if (missing.length > 0) {
     console.error(`[env] FATAL: Missing required environment variables: ${missing.join(', ')}`);
