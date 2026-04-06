@@ -63,6 +63,9 @@ export default function PrajuritModal({ open, onClose, onSubmit, initialData, av
     setFotoPreview(URL.createObjectURL(file));
   };
 
+  // Only allow safe URLs: blob:, http:, https:, or data: prefixes
+  const safeFotoSrc = fotoPreview && /^(blob:|https?:|data:image\/)/.test(fotoPreview) ? fotoPreview : null;
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     const errs = validate(form, isEdit);
@@ -128,8 +131,8 @@ export default function PrajuritModal({ open, onClose, onSubmit, initialData, av
           </div>
           <div style={groupStyle}>
             <label style={labelStyle}>Foto (opsional, maks 5MB)</label>
-            {fotoPreview && (
-              <img src={fotoPreview} alt="preview" style={{ width: 80, height: 80, objectFit: 'cover', borderRadius: '50%', display: 'block', marginBottom: 8 }} />
+            {safeFotoSrc && (
+              <img src={safeFotoSrc} alt="preview" style={{ width: 80, height: 80, objectFit: 'cover', borderRadius: '50%', display: 'block', marginBottom: 8 }} />
             )}
             <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleFotoChange} style={{ fontSize: '0.875rem' }} />
           </div>

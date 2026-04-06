@@ -10,14 +10,17 @@ if (!fs.existsSync(uploadDir)) {
   fs.mkdirSync(uploadDir, { recursive: true });
 }
 
+const ALLOWED_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp']);
+
 const storage = multer.diskStorage({
   destination: (req, file, cb) => {
     cb(null, uploadDir);
   },
   filename: (req, file, cb) => {
     const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
-    const ext = path.extname(file.originalname);
-    cb(null, `${file.fieldname}-${uniqueSuffix}${ext}`);
+    const ext = path.extname(file.originalname).toLowerCase();
+    const safeExt = ALLOWED_EXTENSIONS.has(ext) ? ext : '.jpg';
+    cb(null, `foto-${uniqueSuffix}${safeExt}`);
   },
 });
 
@@ -37,7 +40,13 @@ const upload = multer({
 });
 
 const deleteFile = (filePath) => {
+  if (!filePath) return;
   const fullPath = path.resolve(filePath);
+  // Security: ensure the resolved path is within the upload directory
+  if (!fullPath.startsWith(uploadDir + path.sep) && fullPath !== uploadDir) {
+    logger.warn(`Blocked attempt to delete file outside upload dir: ${fullPath}`);
+    return;
+  }
   if (fs.existsSync(fullPath)) {
     fs.unlinkSync(fullPath);
     logger.info(`File deleted: ${fullPath}`);

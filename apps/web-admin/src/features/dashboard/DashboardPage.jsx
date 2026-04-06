@@ -47,7 +47,7 @@ export default function DashboardPage() {
           });
         }
 
-        const absensiAll = await getAllAbsensi({ limit: 200, startDate: days[0].date, endDate: days[6].date });
+        const absensiAll = await getAllAbsensi({ limit: 500, startDate: days[0].date, endDate: days[6].date });
         (absensiAll.data || []).forEach((a) => {
           const dateStr = new Date(a.createdAt).toISOString().slice(0, 10);
           const day = days.find(d => d.date === dateStr);

@@ -88,17 +88,22 @@ const forgotPassword = async (email) => {
     return;
   }
 
-  const token = crypto.randomBytes(32).toString('hex');
-  const cacheKey = CACHE_KEYS.RESET_PASSWORD_TOKEN(token);
+  const rawToken = crypto.randomBytes(32).toString('hex');
+  // Hash the token before storing so Redis compromise cannot be exploited
+  const hashedToken = crypto.createHash('sha256').update(rawToken).digest('hex');
+  const cacheKey = CACHE_KEYS.RESET_PASSWORD_TOKEN(hashedToken);
   await cacheService.set(cacheKey, { userId: user.id, email: user.email }, RESET_TOKEN_TTL);
 
-  emailService.sendPasswordResetEmail(user, token).catch((err) =>
+  // Send the raw (unhashed) token to the user via email
+  emailService.sendPasswordResetEmail(user, rawToken).catch((err) =>
     logger.warn(`Password reset email failed for ${email}: ${err.message}`)
   );
 };
 
 const resetPassword = async (token, newPassword) => {
-  const cacheKey = CACHE_KEYS.RESET_PASSWORD_TOKEN(token);
+  // Hash the incoming token to look up in Redis
+  const hashedToken = crypto.createHash('sha256').update(token).digest('hex');
+  const cacheKey = CACHE_KEYS.RESET_PASSWORD_TOKEN(hashedToken);
   const data = await cacheService.get(cacheKey).catch(() => null);
   if (!data) throw new AppError('RESET_TOKEN_INVALID');
 

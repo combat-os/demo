@@ -81,9 +81,12 @@ export default function Layout() {
 
       <main style={{ maxWidth: 960, margin: '2rem auto', padding: '0 1rem' }}>
         <style>{`
+          @media (min-width: 641px) {
+            .nav-mobile { display: none; }
+          }
           @media (max-width: 640px) {
-            .nav-desktop { display: none !important; }
-            .nav-mobile { display: block !important; }
+            .nav-desktop { display: none; }
+            .nav-mobile { display: block; }
           }
         `}</style>
         <Outlet />

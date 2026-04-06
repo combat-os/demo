@@ -2,7 +2,6 @@ const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const compression = require('compression');
-const morgan = require('morgan');
 const swaggerUi = require('swagger-ui-express');
 const path = require('path');
 
@@ -38,12 +37,6 @@ app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 app.use(compression());
 
 // Logging with request ID and response time
-morgan.token('reqid', (req) => req.id || '-');
-morgan.token('response-time-ms', (req, res) => {
-  const rt = res.getHeader('X-Response-Time');
-  return rt ? `${rt}ms` : '-';
-});
-
 app.use((req, res, next) => {
   const start = Date.now();
   res.on('finish', () => {
@@ -58,11 +51,6 @@ app.use((req, res, next) => {
   });
   next();
 });
-
-app.use(morgan('combined', {
-  stream: { write: () => {} }, // handled by custom logger above
-  skip: (req) => req.url === '/health',
-}));
 
 // Rate limiting
 app.use(generalLimiter);

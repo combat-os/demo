@@ -65,7 +65,15 @@ const update = async (req, res, next) => {
     const data = { ...value };
     if (req.file) {
       // Remove old photo if exists
-      const existing = await prajuritService.getById(req.params.id).catch(() => null);
+      let existing = null;
+      try {
+        existing = await prajuritService.getById(req.params.id);
+      } catch (err) {
+        if (err.code !== 'PRAJURIT_NOT_FOUND') {
+          if (req.file) deleteFile(req.file.path);
+          return next(err);
+        }
+      }
       if (existing?.foto) {
         const oldPath = existing.foto.replace(/^.*\/uploads\//, 'uploads/');
         deleteFile(oldPath);
