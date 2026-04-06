@@ -10,7 +10,7 @@ console.log('Starting COMBAT API...');
 const startServer = async () => {
   try {
     logger.debug(`[server] PORT: ${env.PORT}`);
-    logger.debug(`[server] DATABASE_URL: ${process.env.DATABASE_URL ? 'tersedia' : 'TIDAK TERSEDIA'}`);
+    logger.debug(`[server] DATABASE_URL: ${process.env.DATABASE_URL ? 'available' : 'NOT AVAILABLE'}`);
 
     // Test database connection
     await prisma.$connect();
