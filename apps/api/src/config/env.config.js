@@ -47,13 +47,14 @@ const env = {
 // Validate required secrets in production
 if (env.NODE_ENV === 'production') {
   const required = ['JWT_SECRET', 'JWT_REFRESH_SECRET', 'DATABASE_URL'];
-  for (const key of required) {
-    if (!process.env[key]) {
-      throw new Error(`Environment variable ${key} must be set in production`);
-    }
+  const missing = required.filter((key) => !process.env[key]);
+  if (missing.length > 0) {
+    console.error(`[env] FATAL: Missing required environment variables: ${missing.join(', ')}`);
+    process.exit(1);
   }
   if (process.env.JWT_SECRET === 'default-secret-change-in-production') {
-    throw new Error('JWT_SECRET must be changed from default value in production');
+    console.error('[env] FATAL: JWT_SECRET must be changed from default value in production');
+    process.exit(1);
   }
 }
 
