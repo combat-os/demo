@@ -5,8 +5,13 @@ const prisma = require('./config/database.config');
 const { startCleanupJob } = require('./jobs/cleanup.job');
 const { startEmailJob } = require('./jobs/email.job');
 
+console.log('Starting COMBAT API...');
+
 const startServer = async () => {
   try {
+    logger.debug(`[server] PORT: ${env.PORT}`);
+    logger.debug(`[server] DATABASE_URL: ${process.env.DATABASE_URL ? 'tersedia' : 'TIDAK TERSEDIA'}`);
+
     // Test database connection
     await prisma.$connect();
     logger.info('Database connected successfully');
