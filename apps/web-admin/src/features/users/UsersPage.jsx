@@ -1,5 +1,8 @@
 import { useState, useEffect } from 'react';
-import { getAllUsers, deleteUser } from '../../services/user.service.js';
+import toast from 'react-hot-toast';
+import { getAllUsers, createUser, updateUser, deleteUser } from '../../services/user.service.js';
+import UserModal from '../../components/UserModal.jsx';
+import ConfirmDialog from '../../components/ConfirmDialog.jsx';
 
 export default function UsersPage() {
   const [data, setData] = useState([]);
@@ -7,41 +10,83 @@ export default function UsersPage() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editTarget, setEditTarget] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleteLoading, setDeleteLoading] = useState(false);
 
   const fetchData = () => {
     setLoading(true);
     getAllUsers({ page, limit: 10, search: search || undefined })
       .then((res) => { setData(res.data || []); setMeta(res.meta); })
-      .catch(() => {})
+      .catch(() => toast.error('Gagal memuat data user'))
       .finally(() => setLoading(false));
   };
 
   useEffect(fetchData, [page, search]);
 
-  const handleDelete = async (id) => {
-    if (!confirm('Yakin hapus user ini?')) return;
-    try { await deleteUser(id); fetchData(); } catch (err) { alert(err.response?.data?.message || 'Gagal menghapus'); }
+  const handleCreate = async (payload) => {
+    await createUser(payload);
+    toast.success('User berhasil dibuat');
+    fetchData();
   };
+
+  const handleEdit = async (payload) => {
+    await updateUser(editTarget.id, payload);
+    toast.success('User berhasil diperbarui');
+    fetchData();
+  };
+
+  const handleDelete = async () => {
+    setDeleteLoading(true);
+    try {
+      await deleteUser(deleteTarget.id);
+      toast.success('User berhasil dihapus');
+      setDeleteTarget(null);
+      fetchData();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Gagal menghapus user');
+    } finally {
+      setDeleteLoading(false);
+    }
+  };
+
+  const openEdit = (u) => { setEditTarget(u); setModalOpen(true); };
+  const openCreate = () => { setEditTarget(null); setModalOpen(true); };
 
   const thStyle = { padding: '0.75rem 1rem', textAlign: 'left', fontSize: '0.875rem' };
   const tdStyle = { padding: '0.75rem 1rem', fontSize: '0.875rem', borderBottom: '1px solid #eee' };
 
   return (
     <div>
-      <h2 style={{ marginBottom: '1.5rem' }}>Manajemen Users</h2>
-      <div style={{ marginBottom: '1rem' }}>
-        <input style={{ padding: '0.5rem 0.75rem', border: '1px solid #ccc', borderRadius: 4, width: 300 }} placeholder="Cari nama, NRP, email..." value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '0.75rem' }}>
+        <h2 style={{ margin: 0 }}>Manajemen Users</h2>
+        <button onClick={openCreate} style={{ background: '#1a237e', color: '#fff', border: 'none', padding: '0.5rem 1.25rem', borderRadius: 4, cursor: 'pointer', fontWeight: 600, fontSize: '0.875rem' }}>
+          + Tambah User
+        </button>
       </div>
-      {loading ? <div>Memuat...</div> : (
+      <div style={{ marginBottom: '1rem', display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
+        <input
+          style={{ padding: '0.5rem 0.75rem', border: '1px solid #ccc', borderRadius: 4, width: 300 }}
+          placeholder="Cari nama, NRP, email..."
+          value={search}
+          onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+        />
+        {meta && <span style={{ color: '#666', fontSize: '0.875rem' }}>Total: {meta.total} user</span>}
+      </div>
+
+      {loading ? (
+        <div style={{ padding: '2rem', textAlign: 'center', color: '#666' }}>Memuat...</div>
+      ) : (
         <>
-          <div style={{ background: '#fff', borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.08)', overflow: 'hidden' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+          <div style={{ background: '#fff', borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.08)', overflowX: 'auto' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 600 }}>
               <thead><tr style={{ background: '#1a237e', color: '#fff' }}>
                 {['NRP', 'Nama', 'Email', 'Role', 'Status', 'Aksi'].map(h => <th key={h} style={thStyle}>{h}</th>)}
               </tr></thead>
               <tbody>
                 {data.length === 0
-                  ? <tr><td colSpan={6} style={{ ...tdStyle, textAlign: 'center', color: '#666' }}>Belum ada data user</td></tr>
+                  ? <tr><td colSpan={6} style={{ ...tdStyle, textAlign: 'center', color: '#666', padding: '2rem' }}>Belum ada data user</td></tr>
                   : data.map(u => (
                     <tr key={u.id}>
                       <td style={tdStyle}>{u.nrp}</td>
@@ -58,7 +103,8 @@ export default function UsersPage() {
                         </span>
                       </td>
                       <td style={tdStyle}>
-                        <button onClick={() => handleDelete(u.id)} style={{ background: '#ffebee', color: '#c62828', border: 'none', padding: '0.25rem 0.625rem', borderRadius: 4, cursor: 'pointer', fontSize: '0.8rem' }}>Hapus</button>
+                        <button onClick={() => openEdit(u)} style={{ background: '#e3f2fd', color: '#1565c0', border: 'none', padding: '0.25rem 0.625rem', borderRadius: 4, cursor: 'pointer', fontSize: '0.8rem', marginRight: 4 }}>Edit</button>
+                        <button onClick={() => setDeleteTarget(u)} style={{ background: '#ffebee', color: '#c62828', border: 'none', padding: '0.25rem 0.625rem', borderRadius: 4, cursor: 'pointer', fontSize: '0.8rem' }}>Hapus</button>
                       </td>
                     </tr>
                   ))}
@@ -74,6 +120,22 @@ export default function UsersPage() {
           )}
         </>
       )}
+
+      <UserModal
+        open={modalOpen}
+        onClose={() => { setModalOpen(false); setEditTarget(null); }}
+        onSubmit={editTarget ? handleEdit : handleCreate}
+        initialData={editTarget}
+      />
+      <ConfirmDialog
+        open={!!deleteTarget}
+        title="Hapus User"
+        message={`Yakin ingin menghapus user "${deleteTarget?.nama}" (${deleteTarget?.nrp})? Tindakan ini tidak dapat dibatalkan.`}
+        onConfirm={handleDelete}
+        onCancel={() => setDeleteTarget(null)}
+        confirmLabel="Ya, Hapus"
+        loading={deleteLoading}
+      />
     </div>
   );
 }

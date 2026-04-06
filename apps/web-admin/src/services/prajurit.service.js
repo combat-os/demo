@@ -6,12 +6,18 @@ export const getAllPrajurit = async (params = {}) => {
 };
 
 export const createPrajurit = async (data) => {
-  const res = await api.post('/prajurit', data);
+  const isFormData = data instanceof FormData;
+  const res = await api.post('/prajurit', data, {
+    headers: isFormData ? { 'Content-Type': 'multipart/form-data' } : {},
+  });
   return res.data.data;
 };
 
 export const updatePrajurit = async (id, data) => {
-  const res = await api.put(`/prajurit/${id}`, data);
+  const isFormData = data instanceof FormData;
+  const res = await api.put(`/prajurit/${id}`, data, {
+    headers: isFormData ? { 'Content-Type': 'multipart/form-data' } : {},
+  });
   return res.data.data;
 };
 
