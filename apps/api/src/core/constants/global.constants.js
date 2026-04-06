@@ -1,0 +1,17 @@
+const ROLES = {
+  PRAJURIT: 'PRAJURIT',
+  ADMIN: 'ADMIN',
+};
+
+const STATUS_ABSENSI = {
+  KELUAR: 'KELUAR',
+  KEMBALI: 'KEMBALI',
+};
+
+const PAGINATION = {
+  DEFAULT_PAGE: 1,
+  DEFAULT_LIMIT: 10,
+  MAX_LIMIT: 100,
+};
+
+module.exports = { ROLES, STATUS_ABSENSI, PAGINATION };
