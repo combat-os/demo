@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { login } from '../../services/auth.service.js';
 import { useAuth } from '../../store/auth.store.jsx';
 
@@ -25,6 +25,10 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const { loginUser } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const blockedMsg = searchParams.get('blocked') === 'admin'
+    ? 'Akun admin tidak dapat mengakses portal prajurit. Gunakan Portal Admin.'
+    : '';
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -52,7 +56,7 @@ export default function LoginPage() {
       <div style={styles.card}>
         <h1 style={styles.title}>⚔️ COMBAT</h1>
         <p style={styles.subtitle}>Sistem Absensi Keluar & Kembali Satuan TNI</p>
-        {error && <div style={styles.error}>{error}</div>}
+        {(error || blockedMsg) && <div style={styles.error}>{error || blockedMsg}</div>}
         <form onSubmit={handleSubmit}>
           <div style={styles.group}>
             <label style={styles.label}>NRP</label>
@@ -67,7 +71,7 @@ export default function LoginPage() {
           </button>
         </form>
         <a href={`${ADMIN_URL}/login`} style={styles.adminLink}>
-          Login sebagai Admin →
+          Portal Admin →
         </a>
       </div>
     </div>
