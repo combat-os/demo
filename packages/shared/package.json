@@ -1,0 +1,12 @@
+{
+  "name": "@combat/shared",
+  "version": "1.0.0",
+  "description": "COMBAT Shared Packages",
+  "main": "index.js",
+  "exports": {
+    "./constants/*": "./constants/*",
+    "./utils/*": "./utils/*",
+    "./validation/*": "./validation/*",
+    "./api-client/*": "./api-client/*"
+  }
+}
