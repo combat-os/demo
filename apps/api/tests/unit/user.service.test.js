@@ -5,6 +5,11 @@ const AppError = require('../../src/core/errors/app-error');
 
 jest.mock('../../src/modules/user/user.repository');
 jest.mock('../../src/utils/hash.util');
+jest.mock('../../src/services/email.service', () => ({
+  sendWelcomeEmail: jest.fn().mockResolvedValue(undefined),
+  sendPasswordResetEmail: jest.fn().mockResolvedValue(undefined),
+  sendEmail: jest.fn().mockResolvedValue(undefined),
+}));
 
 describe('UserService', () => {
   beforeEach(() => {

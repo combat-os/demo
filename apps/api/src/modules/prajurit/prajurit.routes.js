@@ -3,7 +3,7 @@ const prajuritController = require('./prajurit.controller');
 const { authenticate } = require('../../middleware/auth.middleware');
 const { authorize } = require('../../middleware/role.middleware');
 const { validate } = require('../../middleware/validation.middleware');
-const { createPrajuritSchema, updatePrajuritSchema, absensiKeluarSchema, absensiKembaliSchema } = require('./prajurit.validation');
+const { absensiKeluarSchema, absensiKembaliSchema } = require('./prajurit.validation');
 const { upload } = require('../../services/storage.service');
 
 const router = Router();

@@ -30,7 +30,7 @@ const logout = async (req, res, next) => {
 const getMe = async (req, res, next) => {
   try {
     const user = await authService.getMe(req.user.id);
-    const { password, ...safeUser } = user;
+    const { password: _password, ...safeUser } = user;
     return res.success(safeUser, 'Data profil berhasil diambil');
   } catch (err) {
     next(err);

@@ -5,7 +5,16 @@ const findById = async (id) => {
 };
 
 const findByUserId = async (userId) => {
-  return prisma.prajurit.findFirst({ where: { userId, deletedAt: null }, include: { user: { select: { id: true, nrp: true, nama: true, email: true, role: true, isActive: true } } } });
+  return prisma.prajurit.findFirst({
+    where: { userId, deletedAt: null },
+    include: {
+      user: { select: { id: true, nrp: true, nama: true, email: true, role: true, isActive: true } },
+      absensi: {
+        orderBy: { createdAt: 'desc' },
+        take: 10,
+      },
+    },
+  });
 };
 
 const findAll = async ({ skip = 0, take = 10, search, satuan } = {}) => {

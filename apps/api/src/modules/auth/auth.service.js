@@ -34,9 +34,8 @@ const login = async ({ nrp, password }) => {
 };
 
 const refreshTokens = async (token) => {
-  let decoded;
   try {
-    decoded = verifyRefreshToken(token);
+    verifyRefreshToken(token);
   } catch {
     throw new AppError('REFRESH_TOKEN_INVALID');
   }
