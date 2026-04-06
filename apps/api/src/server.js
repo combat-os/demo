@@ -19,7 +19,7 @@ const connectWithRetry = async (retries = 3, delayMs = 3000) => {
         logger.info(`[db] Retrying in ${delayMs / 1000}s...`);
         await new Promise((resolve) => setTimeout(resolve, delayMs));
       } else {
-        throw new Error(`Could not connect to database after ${retries} attempts`);
+        throw new Error(`Could not connect to database after ${retries} attempts: ${err.message}`);
       }
     }
   }

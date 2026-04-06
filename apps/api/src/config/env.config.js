@@ -52,7 +52,7 @@ if (!process.env.DATABASE_URL) {
 
 // Validate required secrets in production
 if (env.NODE_ENV === 'production') {
-  const required = ['JWT_SECRET', 'JWT_REFRESH_SECRET', 'DATABASE_URL'];
+  const required = ['JWT_SECRET', 'JWT_REFRESH_SECRET'];
   const missing = required.filter((key) => !process.env[key]);
   if (missing.length > 0) {
     console.error(`[env] FATAL: Missing required environment variables: ${missing.join(', ')}`);
