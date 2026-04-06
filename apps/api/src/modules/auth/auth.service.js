@@ -34,9 +34,8 @@ const login = async ({ nrp, password }) => {
 };
 
 const refreshTokens = async (token) => {
-  let decoded;
   try {
-    decoded = verifyRefreshToken(token);
+    verifyRefreshToken(token);
   } catch {
     throw new AppError('REFRESH_TOKEN_INVALID');
   }
@@ -51,6 +50,10 @@ const refreshTokens = async (token) => {
   await authRepository.deleteRefreshToken(token);
 
   const user = storedToken.user;
+  if (!user || !user.isActive || user.deletedAt) {
+    throw new AppError('REFRESH_TOKEN_INVALID');
+  }
+
   const payload = { id: user.id, nrp: user.nrp, role: user.role };
   const newAccessToken = generateAccessToken(payload);
   const newRefreshToken = generateRefreshToken(payload);

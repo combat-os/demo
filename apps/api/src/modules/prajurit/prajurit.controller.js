@@ -1,8 +1,6 @@
 const prajuritService = require('./prajurit.service');
-const { validate } = require('../../middleware/validation.middleware');
 const { createPrajuritSchema, updatePrajuritSchema } = require('./prajurit.validation');
 const { getFileUrl, deleteFile } = require('../../services/storage.service');
-const logger = require('../../config/logger.config');
 
 const getAll = async (req, res, next) => {
   try {

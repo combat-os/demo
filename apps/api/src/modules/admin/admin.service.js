@@ -46,7 +46,7 @@ const getAllAbsensi = async (query) => {
 
 const getAnalytics = async (query) => {
   const start = query.startDate ? new Date(query.startDate) : startOfDay(new Date(Date.now() - 7 * 24 * 60 * 60 * 1000));
-  const end = query.endDate ? new Date(query.endDate) : endOfDay(new Date());
+  const end = query.endDate ? endOfDay(new Date(query.endDate)) : endOfDay(new Date());
 
   const cacheKey = CACHE_KEY.ANALYTICS(start.toISOString().slice(0, 10), end.toISOString().slice(0, 10));
   const cached = await cacheService.get(cacheKey).catch(() => null);
@@ -59,8 +59,4 @@ const getAnalytics = async (query) => {
   return result;
 };
 
-const invalidateDashboardCache = async () => {
-  await cacheService.del(CACHE_KEY.DASHBOARD).catch(() => {});
-};
-
-module.exports = { getDashboard, getAllAbsensi, getAnalytics, invalidateDashboardCache };
+module.exports = { getDashboard, getAllAbsensi, getAnalytics };

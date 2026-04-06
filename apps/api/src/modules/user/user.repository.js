@@ -1,11 +1,12 @@
 const prisma = require('../../config/database.config');
+const { sanitizeSearch } = require('../../utils/formatter.util');
 
 const findById = async (id) => {
   return prisma.user.findFirst({ where: { id, deletedAt: null } });
 };
 
 const findDeletedById = async (id) => {
-  return prisma.user.findUnique({ where: { id } });
+  return prisma.user.findFirst({ where: { id, deletedAt: { not: null } } });
 };
 
 const findByNrp = async (nrp) => {
@@ -19,10 +20,11 @@ const findByEmail = async (email) => {
 const findAll = async ({ skip = 0, take = 10, search, role } = {}) => {
   const where = { deletedAt: null };
   if (search) {
+    const safe = sanitizeSearch(search);
     where.OR = [
-      { nama: { contains: search, mode: 'insensitive' } },
-      { nrp: { contains: search, mode: 'insensitive' } },
-      { email: { contains: search, mode: 'insensitive' } },
+      { nama: { contains: safe, mode: 'insensitive' } },
+      { nrp: { contains: safe, mode: 'insensitive' } },
+      { email: { contains: safe, mode: 'insensitive' } },
     ];
   }
   if (role) where.role = role;

@@ -1,25 +1,37 @@
 const prisma = require('../../config/database.config');
+const { endOfDay } = require('../../utils/date.util');
+const { sanitizeSearch } = require('../../utils/formatter.util');
 
 const findById = async (id) => {
   return prisma.prajurit.findFirst({ where: { id, deletedAt: null }, include: { user: { select: { id: true, nrp: true, nama: true, email: true, role: true, isActive: true } } } });
 };
 
 const findByUserId = async (userId) => {
-  return prisma.prajurit.findFirst({ where: { userId, deletedAt: null }, include: { user: { select: { id: true, nrp: true, nama: true, email: true, role: true, isActive: true } } } });
+  return prisma.prajurit.findFirst({
+    where: { userId, deletedAt: null },
+    include: {
+      user: { select: { id: true, nrp: true, nama: true, email: true, role: true, isActive: true } },
+      absensi: {
+        orderBy: { createdAt: 'desc' },
+        take: 10,
+      },
+    },
+  });
 };
 
 const findAll = async ({ skip = 0, take = 10, search, satuan } = {}) => {
   const where = { deletedAt: null };
   if (search) {
+    const safe = sanitizeSearch(search);
     where.OR = [
-      { jabatan: { contains: search, mode: 'insensitive' } },
-      { pangkat: { contains: search, mode: 'insensitive' } },
-      { satuan: { contains: search, mode: 'insensitive' } },
-      { user: { nama: { contains: search, mode: 'insensitive' } } },
-      { user: { nrp: { contains: search, mode: 'insensitive' } } },
+      { jabatan: { contains: safe, mode: 'insensitive' } },
+      { pangkat: { contains: safe, mode: 'insensitive' } },
+      { satuan: { contains: safe, mode: 'insensitive' } },
+      { user: { nama: { contains: safe, mode: 'insensitive' } } },
+      { user: { nrp: { contains: safe, mode: 'insensitive' } } },
     ];
   }
-  if (satuan) where.satuan = { contains: satuan, mode: 'insensitive' };
+  if (satuan) where.satuan = { contains: sanitizeSearch(satuan), mode: 'insensitive' };
 
   const [prajurit, total] = await Promise.all([
     prisma.prajurit.findMany({
@@ -62,7 +74,7 @@ const findAbsensiByPrajuritId = async (prajuritId, { skip = 0, take = 10, status
   if (startDate || endDate) {
     where.createdAt = {};
     if (startDate) where.createdAt.gte = new Date(startDate);
-    if (endDate) where.createdAt.lte = new Date(endDate);
+    if (endDate) where.createdAt.lte = endOfDay(new Date(endDate));
   }
 
   const [absensi, total] = await Promise.all([

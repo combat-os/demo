@@ -2,7 +2,7 @@ const AppError = require('../core/errors/app-error');
 const logger = require('../config/logger.config');
 const env = require('../config/env.config');
 
-const errorHandler = (err, req, res, next) => {
+const errorHandler = (err, req, res, _next) => {
   if (err instanceof AppError) {
     logger.warn(`[${err.code}] ${err.message} - ${req.method} ${req.path}`);
     return res.status(err.statusCode).json({
