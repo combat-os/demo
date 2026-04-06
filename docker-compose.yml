@@ -1,0 +1,107 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: combat_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: combat_db
+      POSTGRES_USER: combat_user
+      POSTGRES_PASSWORD: combat_pass
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - combat_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U combat_user -d combat_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: combat_redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - combat_network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: ./apps/api
+      dockerfile: Dockerfile
+    container_name: combat_api
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgresql://combat_user:combat_pass@postgres:5432/combat_db
+      REDIS_URL: redis://redis:6379
+    env_file:
+      - .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./apps/api:/app
+      - /app/node_modules
+    networks:
+      - combat_network
+
+  web-user:
+    build:
+      context: ./apps/web-user
+      dockerfile: Dockerfile
+    container_name: combat_web_user
+    restart: unless-stopped
+    ports:
+      - "5173:5173"
+    environment:
+      VITE_API_URL: http://localhost:3000/api/v1
+    depends_on:
+      - api
+    volumes:
+      - ./apps/web-user:/app
+      - /app/node_modules
+    networks:
+      - combat_network
+
+  web-admin:
+    build:
+      context: ./apps/web-admin
+      dockerfile: Dockerfile
+    container_name: combat_web_admin
+    restart: unless-stopped
+    ports:
+      - "5174:5174"
+    environment:
+      VITE_API_URL: http://localhost:3000/api/v1
+    depends_on:
+      - api
+    volumes:
+      - ./apps/web-admin:/app
+      - /app/node_modules
+    networks:
+      - combat_network
+
+volumes:
+  postgres_data:
+  redis_data:
+
+networks:
+  combat_network:
+    driver: bridge

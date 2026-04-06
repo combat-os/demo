@@ -1,0 +1,46 @@
+const formatDate = (date, locale = 'id-ID') => {
+  if (!date) return null;
+  return new Date(date).toLocaleDateString(locale, {
+    day: '2-digit',
+    month: 'long',
+    year: 'numeric',
+  });
+};
+
+const formatDateTime = (date, locale = 'id-ID') => {
+  if (!date) return null;
+  return new Date(date).toLocaleString(locale, {
+    day: '2-digit',
+    month: 'long',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+};
+
+const formatTime = (date, locale = 'id-ID') => {
+  if (!date) return null;
+  return new Date(date).toLocaleTimeString(locale, {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+};
+
+const getDurationMinutes = (start, end) => {
+  if (!start || !end) return null;
+  return Math.round((new Date(end) - new Date(start)) / 60000);
+};
+
+const startOfDay = (date = new Date()) => {
+  const d = new Date(date);
+  d.setHours(0, 0, 0, 0);
+  return d;
+};
+
+const endOfDay = (date = new Date()) => {
+  const d = new Date(date);
+  d.setHours(23, 59, 59, 999);
+  return d;
+};
+
+module.exports = { formatDate, formatDateTime, formatTime, getDurationMinutes, startOfDay, endOfDay };

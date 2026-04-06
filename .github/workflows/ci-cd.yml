@@ -1,0 +1,97 @@
+name: COMBAT CI/CD
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test & Lint
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_DB: combat_test
+          POSTGRES_USER: combat_user
+          POSTGRES_PASSWORD: combat_pass
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma client
+        working-directory: apps/api
+        run: npx prisma generate
+        env:
+          DATABASE_URL: postgresql://combat_user:combat_pass@localhost:5432/combat_test
+
+      - name: Run API tests
+        working-directory: apps/api
+        run: npm test
+        env:
+          NODE_ENV: test
+          DATABASE_URL: postgresql://combat_user:combat_pass@localhost:5432/combat_test
+          REDIS_URL: redis://localhost:6379
+          JWT_SECRET: test-secret-key-for-ci
+          JWT_REFRESH_SECRET: test-refresh-secret-for-ci
+          BCRYPT_ROUNDS: 1
+
+  build:
+    name: Build Docker Images
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build API image
+        run: docker build -t combat-api:${{ github.sha }} apps/api/
+
+      - name: Build web-user image
+        run: docker build -t combat-web-user:${{ github.sha }} apps/web-user/
+
+      - name: Build web-admin image
+        run: docker build -t combat-web-admin:${{ github.sha }} apps/web-admin/
+
+      - name: Tag images as latest
+        run: |
+          docker tag combat-api:${{ github.sha }} combat-api:latest
+          docker tag combat-web-user:${{ github.sha }} combat-web-user:latest
+          docker tag combat-web-admin:${{ github.sha }} combat-web-admin:latest

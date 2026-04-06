@@ -1,0 +1,82 @@
+// This is your Prisma schema file
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  PRAJURIT
+  ADMIN
+}
+
+enum StatusAbsensi {
+  KELUAR
+  KEMBALI
+}
+
+model User {
+  id        String   @id @default(cuid())
+  nrp       String   @unique
+  nama      String
+  email     String   @unique
+  password  String
+  role      Role     @default(PRAJURIT)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  prajurit        Prajurit?
+  refreshTokens   RefreshToken[]
+  approvedAbsensi Absensi[]      @relation("ApprovedBy")
+
+  @@map("users")
+}
+
+model Prajurit {
+  id      String  @id @default(cuid())
+  userId  String  @unique
+  pangkat String
+  satuan  String
+  jabatan String
+  foto    String?
+
+  user    User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  absensi Absensi[]
+
+  @@map("prajurit")
+}
+
+model Absensi {
+  id           String        @id @default(cuid())
+  prajuritId   String
+  waktuKeluar  DateTime?
+  waktuKembali DateTime?
+  keperluan    String
+  tujuan       String
+  status       StatusAbsensi @default(KELUAR)
+  approvedById String?
+  keterangan   String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  prajurit   Prajurit @relation(fields: [prajuritId], references: [id], onDelete: Cascade)
+  approvedBy User?    @relation("ApprovedBy", fields: [approvedById], references: [id])
+
+  @@map("absensi")
+}
+
+model RefreshToken {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("refresh_tokens")
+}
