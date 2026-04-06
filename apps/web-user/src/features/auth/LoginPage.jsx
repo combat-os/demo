@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { login } from '../../services/auth.service.js';
 import { useAuth } from '../../store/auth.store.jsx';
 
+const ADMIN_URL = import.meta.env.VITE_ADMIN_URL || 'http://localhost:5174';
+
 const styles = {
   container: { minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#1a237e' },
   card: { background: '#fff', borderRadius: 8, padding: '2.5rem', width: '100%', maxWidth: 400, boxShadow: '0 4px 24px rgba(0,0,0,0.2)' },
@@ -13,6 +15,7 @@ const styles = {
   group: { marginBottom: '1.25rem' },
   button: { width: '100%', padding: '0.75rem', background: '#1a237e', color: '#fff', border: 'none', borderRadius: 4, fontSize: '1rem', fontWeight: 600, cursor: 'pointer', marginTop: '0.5rem' },
   error: { color: '#c62828', background: '#ffebee', padding: '0.625rem', borderRadius: 4, marginBottom: '1rem', fontSize: '0.875rem' },
+  adminLink: { display: 'block', textAlign: 'center', marginTop: '1.5rem', color: '#1a237e', fontSize: '0.8125rem', textDecoration: 'none', borderTop: '1px solid #e0e0e0', paddingTop: '1rem' },
 };
 
 export default function LoginPage() {
@@ -30,6 +33,11 @@ export default function LoginPage() {
     setError('');
     try {
       const data = await login(nrp, password);
+      if (data.user.role === 'ADMIN') {
+        setError('Akun admin tidak dapat masuk di sini. Gunakan portal Admin.');
+        setLoading(false);
+        return;
+      }
       loginUser(data);
       navigate('/');
     } catch (err) {
@@ -58,6 +66,9 @@ export default function LoginPage() {
             {loading ? 'Memproses...' : 'Masuk'}
           </button>
         </form>
+        <a href={`${ADMIN_URL}/login`} style={styles.adminLink}>
+          Login sebagai Admin →
+        </a>
       </div>
     </div>
   );

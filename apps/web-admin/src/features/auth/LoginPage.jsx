@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { login } from '../../services/auth.service.js';
 import { useAuth } from '../../store/auth.store.jsx';
 
+const USER_URL = import.meta.env.VITE_USER_URL || 'http://localhost:5173';
+
 export default function LoginPage() {
   const [nrp, setNrp] = useState('');
   const [password, setPassword] = useState('');
@@ -51,6 +53,9 @@ export default function LoginPage() {
             {loading ? 'Memproses...' : 'Masuk sebagai Admin'}
           </button>
         </form>
+        <a href={`${USER_URL}/login`} style={{ display: 'block', textAlign: 'center', marginTop: '1.5rem', color: '#1a237e', fontSize: '0.8125rem', textDecoration: 'none', borderTop: '1px solid #e0e0e0', paddingTop: '1rem' }}>
+          Login sebagai Prajurit →
+        </a>
       </div>
     </div>
   );
