@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { login } from '../../services/auth.service.js';
 import { useAuth } from '../../store/auth.store.jsx';
+
+const ADMIN_URL = import.meta.env.VITE_ADMIN_URL || 'http://localhost:5174';
 
 const styles = {
   container: { minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#1a237e' },
@@ -13,6 +15,7 @@ const styles = {
   group: { marginBottom: '1.25rem' },
   button: { width: '100%', padding: '0.75rem', background: '#1a237e', color: '#fff', border: 'none', borderRadius: 4, fontSize: '1rem', fontWeight: 600, cursor: 'pointer', marginTop: '0.5rem' },
   error: { color: '#c62828', background: '#ffebee', padding: '0.625rem', borderRadius: 4, marginBottom: '1rem', fontSize: '0.875rem' },
+  adminLink: { display: 'block', textAlign: 'center', marginTop: '1.5rem', color: '#1a237e', fontSize: '0.8125rem', textDecoration: 'none', borderTop: '1px solid #e0e0e0', paddingTop: '1rem' },
 };
 
 export default function LoginPage() {
@@ -22,6 +25,10 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const { loginUser } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const blockedMsg = searchParams.get('blocked') === 'admin'
+    ? 'Akun admin tidak dapat mengakses portal prajurit. Gunakan Portal Admin.'
+    : '';
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -30,6 +37,11 @@ export default function LoginPage() {
     setError('');
     try {
       const data = await login(nrp, password);
+      if (data.user.role === 'ADMIN') {
+        setError('Akun admin tidak dapat masuk di sini. Gunakan portal Admin.');
+        setLoading(false);
+        return;
+      }
       loginUser(data);
       navigate('/');
     } catch (err) {
@@ -44,7 +56,7 @@ export default function LoginPage() {
       <div style={styles.card}>
         <h1 style={styles.title}>⚔️ COMBAT</h1>
         <p style={styles.subtitle}>Sistem Absensi Keluar & Kembali Satuan TNI</p>
-        {error && <div style={styles.error}>{error}</div>}
+        {(error || blockedMsg) && <div style={styles.error}>{error || blockedMsg}</div>}
         <form onSubmit={handleSubmit}>
           <div style={styles.group}>
             <label style={styles.label}>NRP</label>
@@ -58,6 +70,9 @@ export default function LoginPage() {
             {loading ? 'Memproses...' : 'Masuk'}
           </button>
         </form>
+        <a href={`${ADMIN_URL}/login`} style={styles.adminLink}>
+          Portal Admin →
+        </a>
       </div>
     </div>
   );
