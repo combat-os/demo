@@ -1,49 +1,51 @@
-const shimmer = {
-  background: 'linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%)',
-  backgroundSize: '200% 100%',
-  animation: 'shimmer 1.4s infinite',
-};
-
-const style = `
-@keyframes shimmer {
-  0% { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
-}
-`;
+/**
+ * Skeleton loaders using Tailwind shimmer animation.
+ * SkeletonCard  — for profile/dashboard cards
+ * SkeletonTable — for data tables
+ */
 
 export function SkeletonCard() {
   return (
-    <>
-      <style>{style}</style>
-      <div style={{ background: '#fff', borderRadius: 8, padding: '1.5rem', boxShadow: '0 2px 8px rgba(0,0,0,0.08)', marginBottom: '1.5rem' }}>
-        <div style={{ ...shimmer, height: 20, width: '60%', borderRadius: 4, marginBottom: '1rem' }} />
-        <div style={{ ...shimmer, height: 48, width: '40%', borderRadius: 4, marginBottom: '1rem' }} />
-        <div style={{ ...shimmer, height: 16, width: '80%', borderRadius: 4, marginBottom: '0.5rem' }} />
-        <div style={{ ...shimmer, height: 16, width: '70%', borderRadius: 4, marginBottom: '0.5rem' }} />
-        <div style={{ ...shimmer, height: 16, width: '75%', borderRadius: 4 }} />
-      </div>
-    </>
+    <div className="bg-white rounded-2xl shadow-card p-6 mb-5">
+      <div className="shimmer h-5 w-3/5 rounded-lg mb-4" />
+      <div className="shimmer h-10 w-2/5 rounded-lg mb-4" />
+      <div className="shimmer h-4 w-4/5 rounded mb-2" />
+      <div className="shimmer h-4 w-3/5 rounded mb-2" />
+      <div className="shimmer h-4 w-11/12 rounded" />
+    </div>
   );
 }
 
+/**
+ * Generates a pseudo-random skeleton bar width (60%–100%) based on row/col indices
+ * to create a natural-looking staggered shimmer effect.
+ */
+const skeletonWidth = (r, c, cols) => `${60 + ((r * cols + c) * 17) % 40}%`;
+
 export function SkeletonTable({ rows = 5, cols = 6 }) {
   return (
-    <>
-      <style>{style}</style>
-      <div style={{ background: '#fff', borderRadius: 8, boxShadow: '0 2px 8px rgba(0,0,0,0.08)', overflow: 'hidden' }}>
-        <div style={{ background: '#1a237e', padding: '0.75rem 1rem', display: 'grid', gridTemplateColumns: `repeat(${cols}, 1fr)`, gap: '1rem' }}>
-          {Array.from({ length: cols }).map((_, i) => (
-            <div key={i} style={{ ...shimmer, height: 14, borderRadius: 4, opacity: 0.5 }} />
-          ))}
-        </div>
-        {Array.from({ length: rows }).map((_, r) => (
-          <div key={r} style={{ padding: '0.875rem 1rem', borderBottom: '1px solid #eee', display: 'grid', gridTemplateColumns: `repeat(${cols}, 1fr)`, gap: '1rem' }}>
-            {Array.from({ length: cols }).map((_, c) => (
-              <div key={c} style={{ ...shimmer, height: 14, borderRadius: 4, width: `${60 + Math.random() * 40}%` }} />
-            ))}
-          </div>
+    <div className="bg-white rounded-xl shadow-card overflow-hidden">
+      {/* fake header */}
+      <div
+        className="grid gap-4 px-4 py-3 bg-mil-800"
+        style={{ gridTemplateColumns: `repeat(${cols}, 1fr)` }}
+      >
+        {Array.from({ length: cols }).map((_, i) => (
+          <div key={i} className="h-3.5 shimmer rounded opacity-40" />
         ))}
       </div>
-    </>
+      {/* fake rows */}
+      {Array.from({ length: rows }).map((_, r) => (
+        <div
+          key={r}
+          className="grid gap-4 px-4 py-3 border-b border-stone-100"
+          style={{ gridTemplateColumns: `repeat(${cols}, 1fr)` }}
+        >
+          {Array.from({ length: cols }).map((_, c) => (
+            <div key={c} className="h-3.5 shimmer rounded" style={{ width: skeletonWidth(r, c, cols) }} />
+          ))}
+        </div>
+      ))}
+    </div>
   );
 }

@@ -1,31 +1,28 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import {
+  ShieldCheckIcon,
+  IdentificationIcon,
+  LockClosedIcon,
+  EyeIcon,
+  EyeSlashIcon,
+  ExclamationCircleIcon,
+} from '@heroicons/react/24/outline';
 import { login } from '../../services/auth.service.js';
 import { useAuth } from '../../store/auth.store.jsx';
 
 const ADMIN_URL = import.meta.env.VITE_ADMIN_URL || 'http://localhost:5174';
 
-const styles = {
-  container: { minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#1a237e' },
-  card: { background: '#fff', borderRadius: 8, padding: '2.5rem', width: '100%', maxWidth: 400, boxShadow: '0 4px 24px rgba(0,0,0,0.2)' },
-  title: { textAlign: 'center', marginBottom: '0.5rem', color: '#1a237e', fontSize: '1.75rem' },
-  subtitle: { textAlign: 'center', color: '#666', marginBottom: '2rem', fontSize: '0.875rem' },
-  label: { display: 'block', marginBottom: '0.375rem', fontWeight: 500, fontSize: '0.875rem' },
-  input: { width: '100%', padding: '0.625rem', border: '1px solid #ccc', borderRadius: 4, fontSize: '1rem', boxSizing: 'border-box' },
-  group: { marginBottom: '1.25rem' },
-  button: { width: '100%', padding: '0.75rem', background: '#1a237e', color: '#fff', border: 'none', borderRadius: 4, fontSize: '1rem', fontWeight: 600, cursor: 'pointer', marginTop: '0.5rem' },
-  error: { color: '#c62828', background: '#ffebee', padding: '0.625rem', borderRadius: 4, marginBottom: '1rem', fontSize: '0.875rem' },
-  adminLink: { display: 'block', textAlign: 'center', marginTop: '1.5rem', color: '#1a237e', fontSize: '0.8125rem', textDecoration: 'none', borderTop: '1px solid #e0e0e0', paddingTop: '1rem' },
-};
-
 export default function LoginPage() {
   const [nrp, setNrp] = useState('');
   const [password, setPassword] = useState('');
+  const [showPw, setShowPw] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const { loginUser } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+
   const blockedMsg = searchParams.get('blocked') === 'admin'
     ? 'Akun admin tidak dapat mengakses portal prajurit. Gunakan Portal Admin.'
     : '';
@@ -33,8 +30,7 @@ export default function LoginPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!nrp || !password) { setError('NRP dan password wajib diisi'); return; }
-    setLoading(true);
-    setError('');
+    setLoading(true); setError('');
     try {
       const data = await login(nrp, password);
       if (data.user.role === 'ADMIN') {
@@ -45,34 +41,96 @@ export default function LoginPage() {
       loginUser(data);
       navigate('/');
     } catch (err) {
-      setError(err.response?.data?.message || 'Login gagal');
-    } finally {
-      setLoading(false);
-    }
+      setError(err.response?.data?.message || 'Login gagal. Periksa NRP dan password.');
+    } finally { setLoading(false); }
   };
 
+  const errorMsg = error || blockedMsg;
+
   return (
-    <div style={styles.container}>
-      <div style={styles.card}>
-        <h1 style={styles.title}>⚔️ COMBAT</h1>
-        <p style={styles.subtitle}>Sistem Absensi Keluar & Kembali Satuan TNI</p>
-        {(error || blockedMsg) && <div style={styles.error}>{error || blockedMsg}</div>}
-        <form onSubmit={handleSubmit}>
-          <div style={styles.group}>
-            <label style={styles.label}>NRP</label>
-            <input style={styles.input} type="text" value={nrp} onChange={(e) => setNrp(e.target.value)} placeholder="Masukkan NRP" autoFocus />
+    <div className="min-h-screen flex items-center justify-center bg-mil-950 relative overflow-hidden">
+      {/* Background decoration */}
+      <div className="absolute inset-0 opacity-10">
+        <div className="absolute top-0 right-0 w-1/2 h-full bg-gradient-to-l from-khaki-500/30 to-transparent" />
+        <div className="absolute bottom-0 left-0 w-1/3 h-1/3 bg-gradient-to-tr from-mil-700/20 to-transparent" />
+      </div>
+
+      <div className="relative z-10 w-full max-w-sm mx-4">
+        {/* Logo */}
+        <div className="text-center mb-8">
+          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-khaki-500/20 border border-khaki-500/30 mb-4">
+            <ShieldCheckIcon className="h-8 w-8 text-khaki-300" />
           </div>
-          <div style={styles.group}>
-            <label style={styles.label}>Password</label>
-            <input style={styles.input} type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Masukkan password" />
+          <h1 className="text-2xl font-bold text-white tracking-wide">COMBAT</h1>
+          <p className="text-white/50 text-sm mt-1">Sistem Absensi Keluar & Kembali Satuan TNI</p>
+        </div>
+
+        {/* Card */}
+        <div className="bg-white rounded-2xl shadow-modal p-8">
+          {errorMsg && (
+            <div className="flex items-start gap-2.5 bg-red-50 border border-red-200 text-red-700 rounded-lg p-3 mb-5 text-sm">
+              <ExclamationCircleIcon className="h-5 w-5 flex-shrink-0 text-red-500 mt-0.5" />
+              <span>{errorMsg}</span>
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} className="space-y-5">
+            <div>
+              <label className="block text-sm font-semibold text-stone-700 mb-1.5">NRP</label>
+              <div className="relative">
+                <IdentificationIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-stone-400 pointer-events-none" />
+                <input
+                  type="text"
+                  value={nrp}
+                  onChange={(e) => setNrp(e.target.value)}
+                  placeholder="Masukkan NRP"
+                  autoFocus
+                  className="w-full pl-10 pr-4 py-2.5 border border-stone-300 rounded-lg text-sm placeholder-stone-400 focus:border-mil-500 focus:ring-2 focus:ring-mil-500/20 transition-all"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-sm font-semibold text-stone-700 mb-1.5">Password</label>
+              <div className="relative">
+                <LockClosedIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-stone-400 pointer-events-none" />
+                <input
+                  type={showPw ? 'text' : 'password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Masukkan password"
+                  className="w-full pl-10 pr-10 py-2.5 border border-stone-300 rounded-lg text-sm placeholder-stone-400 focus:border-mil-500 focus:ring-2 focus:ring-mil-500/20 transition-all"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPw((v) => !v)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600 transition-colors"
+                  aria-label={showPw ? 'Sembunyikan password' : 'Tampilkan password'}
+                >
+                  {showPw ? <EyeSlashIcon className="h-5 w-5" /> : <EyeIcon className="h-5 w-5" />}
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full flex items-center justify-center gap-2 bg-mil-700 hover:bg-mil-600 active:bg-mil-800 text-white font-semibold py-2.5 rounded-lg text-sm transition-colors disabled:opacity-60 disabled:cursor-not-allowed mt-2 focus:outline-none focus:ring-2 focus:ring-mil-500 focus:ring-offset-2"
+            >
+              {loading ? (
+                <><svg className="animate-spin h-4 w-4" viewBox="0 0 24 24" fill="none"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"/><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"/></svg>Memproses...</>
+              ) : 'Masuk'}
+            </button>
+          </form>
+
+          <div className="mt-6 pt-5 border-t border-stone-100 text-center">
+            <a href={`${ADMIN_URL}/login`} className="text-xs text-stone-500 hover:text-mil-600 transition-colors">
+              Portal Admin →
+            </a>
           </div>
-          <button style={styles.button} type="submit" disabled={loading}>
-            {loading ? 'Memproses...' : 'Masuk'}
-          </button>
-        </form>
-        <a href={`${ADMIN_URL}/login`} style={styles.adminLink}>
-          Portal Admin →
-        </a>
+        </div>
+
+        <p className="text-center text-white/25 text-xs mt-6">&copy; {new Date().getFullYear()} COMBAT · Sistem Absensi TNI</p>
       </div>
     </div>
   );
