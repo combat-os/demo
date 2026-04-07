@@ -2,11 +2,18 @@ import { useState } from 'react';
 import { useAuth } from '../../store/auth.store.jsx';
 import { useAbsensi } from '../../hooks/useAbsensi.js';
 import toast from 'react-hot-toast';
+import {
+  ArrowRightOnRectangleIcon,
+  ArrowLeftOnRectangleIcon,
+  CheckCircleIcon,
+  XCircleIcon,
+  IdentificationIcon,
+  UserGroupIcon,
+  BriefcaseIcon,
+  MapPinIcon,
+} from '@heroicons/react/24/outline';
 import ConfirmDialog from '../../components/ConfirmDialog.jsx';
 import { SkeletonCard } from '../../components/Skeleton.jsx';
-
-const cardStyle = { background: '#fff', borderRadius: 8, padding: '1.5rem', boxShadow: '0 2px 8px rgba(0,0,0,0.08)', marginBottom: '1.5rem' };
-const btnStyle = (color) => ({ background: color, color: '#fff', border: 'none', padding: '0.875rem 2rem', borderRadius: 6, fontSize: '1rem', fontWeight: 600, cursor: 'pointer', marginRight: '1rem' });
 
 export default function DashboardPage() {
   const { user } = useAuth();
@@ -16,47 +23,32 @@ export default function DashboardPage() {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [confirmType, setConfirmType] = useState(null);
 
-  const isKeluar = profile?.absensi?.some?.(a => a.status === 'KELUAR' && !a.waktuKembali);
+  const isKeluar = profile?.absensi?.some?.((a) => a.status === 'KELUAR' && !a.waktuKembali);
 
   const onKeluarClick = (e) => {
     e.preventDefault();
-    if (!form.keperluan || !form.tujuan) {
-      toast.error('Keperluan dan tujuan wajib diisi');
-      return;
-    }
-    setConfirmType('keluar');
-    setConfirmOpen(true);
+    if (!form.keperluan || !form.tujuan) { toast.error('Keperluan dan tujuan wajib diisi'); return; }
+    setConfirmType('keluar'); setConfirmOpen(true);
   };
 
-  const onKembaliClick = () => {
-    setConfirmType('kembali');
-    setConfirmOpen(true);
-  };
+  const onKembaliClick = () => { setConfirmType('kembali'); setConfirmOpen(true); };
 
   const handleConfirm = async () => {
     setConfirmOpen(false);
     if (confirmType === 'keluar') {
       const res = await handleKeluar(form);
-      if (res.success) {
-        toast.success('Absensi keluar berhasil dicatat!');
-        setShowForm(false);
-        setForm({ keperluan: '', tujuan: '' });
-      } else {
-        toast.error(res.message);
-      }
+      if (res.success) { toast.success('Absensi keluar berhasil dicatat!'); setShowForm(false); setForm({ keperluan: '', tujuan: '' }); }
+      else { toast.error(res.message); }
     } else if (confirmType === 'kembali') {
       const res = await handleKembali();
-      if (res.success) {
-        toast.success('Absensi kembali berhasil dicatat!');
-      } else {
-        toast.error(res.message);
-      }
+      if (res.success) toast.success('Absensi kembali berhasil dicatat!');
+      else toast.error(res.message);
     }
   };
 
   if (loading) return (
     <div>
-      <h2 style={{ marginBottom: '1.5rem' }}>Selamat datang 👋</h2>
+      <div className="h-7 w-52 shimmer rounded-lg mb-4" />
       <SkeletonCard />
       <SkeletonCard />
     </div>
@@ -64,83 +56,136 @@ export default function DashboardPage() {
 
   const now = new Date().toLocaleString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 
-  return (
-    <div>
-      <h2 style={{ marginBottom: '0.25rem' }}>Selamat datang, {user?.nama} 👋</h2>
-      <p style={{ color: '#666', fontSize: '0.875rem', marginTop: 0, marginBottom: '1.5rem' }}>{now}</p>
+  const inputClass = 'w-full px-3 py-2.5 text-sm border border-stone-200 rounded-lg placeholder-stone-400 focus:border-mil-500 focus:ring-2 focus:ring-mil-500/20 transition-all';
 
-      <div style={cardStyle}>
-        <h3 style={{ margin: '0 0 1rem' }}>Status Kehadiran</h3>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1.5rem' }}>
-          <span style={{ width: 14, height: 14, borderRadius: '50%', background: isKeluar ? '#ef5350' : '#66bb6a', display: 'inline-block', flexShrink: 0 }}></span>
-          <span style={{ fontSize: '1.1rem', fontWeight: 500 }}>{isKeluar ? 'Sedang Keluar dari Satuan' : 'Berada di Satuan'}</span>
+  return (
+    <div className="space-y-5">
+      {/* Greeting */}
+      <div>
+        <h1 className="text-xl font-bold text-stone-800">Selamat datang, {user?.nama} 👋</h1>
+        <p className="text-xs text-stone-500 mt-0.5">{now}</p>
+      </div>
+
+      {/* Status + Absensi Card */}
+      <div className="bg-white rounded-2xl shadow-card p-6">
+        <h2 className="text-sm font-bold text-stone-700 uppercase tracking-wider mb-4">Status Kehadiran</h2>
+
+        {/* Status indicator */}
+        <div className={`flex items-center gap-3 p-4 rounded-xl mb-5 ${isKeluar ? 'bg-red-50 border border-red-200' : 'bg-mil-50 border border-mil-200'}`}>
+          {isKeluar
+            ? <XCircleIcon className="h-8 w-8 text-red-500 flex-shrink-0" />
+            : <CheckCircleIcon className="h-8 w-8 text-mil-500 flex-shrink-0" />
+          }
+          <div>
+            <p className={`text-base font-bold ${isKeluar ? 'text-red-700' : 'text-mil-700'}`}>
+              {isKeluar ? 'Sedang Keluar dari Satuan' : 'Berada di Satuan'}
+            </p>
+            <p className={`text-xs ${isKeluar ? 'text-red-500' : 'text-mil-500'}`}>
+              {isKeluar ? 'Segera kembali dan catat absensi' : 'Status kehadiran tercatat'}
+            </p>
+          </div>
         </div>
 
+        {/* Actions */}
         {!isKeluar && !showForm && (
-          <button style={btnStyle('#ef5350')} onClick={() => setShowForm(true)} disabled={actionLoading}>
-            🚪 Absensi Keluar
+          <button
+            onClick={() => setShowForm(true)}
+            disabled={actionLoading}
+            className="inline-flex items-center gap-2 bg-red-600 hover:bg-red-700 active:bg-red-800 text-white font-semibold px-5 py-2.5 rounded-xl text-sm transition-colors disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2"
+          >
+            <ArrowRightOnRectangleIcon className="h-5 w-5" />
+            Absensi Keluar
           </button>
         )}
 
         {showForm && (
-          <form onSubmit={onKeluarClick} style={{ borderTop: '1px solid #eee', paddingTop: '1rem' }}>
-            <div style={{ marginBottom: '1rem' }}>
-              <label style={{ display: 'block', marginBottom: 4, fontWeight: 500 }}>Keperluan *</label>
+          <form onSubmit={onKeluarClick} className="border-t border-stone-100 pt-5 space-y-4">
+            <div>
+              <label className="block text-xs font-semibold text-stone-600 mb-1.5">Keperluan *</label>
               <input
-                style={{ width: '100%', padding: '0.5rem', border: '1px solid #ccc', borderRadius: 4, boxSizing: 'border-box' }}
+                className={inputClass}
                 value={form.keperluan}
-                onChange={(e) => setForm(f => ({ ...f, keperluan: e.target.value }))}
+                onChange={(e) => setForm((f) => ({ ...f, keperluan: e.target.value }))}
                 placeholder="Contoh: Berobat ke klinik"
                 maxLength={500}
               />
             </div>
-            <div style={{ marginBottom: '1rem' }}>
-              <label style={{ display: 'block', marginBottom: 4, fontWeight: 500 }}>Tujuan *</label>
+            <div>
+              <label className="block text-xs font-semibold text-stone-600 mb-1.5">Tujuan *</label>
               <input
-                style={{ width: '100%', padding: '0.5rem', border: '1px solid #ccc', borderRadius: 4, boxSizing: 'border-box' }}
+                className={inputClass}
                 value={form.tujuan}
-                onChange={(e) => setForm(f => ({ ...f, tujuan: e.target.value }))}
+                onChange={(e) => setForm((f) => ({ ...f, tujuan: e.target.value }))}
                 placeholder="Contoh: Klinik Kesehatan TNI"
                 maxLength={200}
               />
             </div>
-            <button type="submit" style={btnStyle('#ef5350')} disabled={actionLoading}>{actionLoading ? 'Memproses...' : 'Konfirmasi Keluar'}</button>
-            <button type="button" style={{ ...btnStyle('#9e9e9e'), marginRight: 0 }} onClick={() => setShowForm(false)}>Batal</button>
+            <div className="flex gap-3">
+              <button
+                type="submit"
+                disabled={actionLoading}
+                className="inline-flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white font-semibold px-5 py-2.5 rounded-xl text-sm transition-colors disabled:opacity-60"
+              >
+                <ArrowRightOnRectangleIcon className="h-4 w-4" />
+                {actionLoading ? 'Memproses...' : 'Konfirmasi Keluar'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowForm(false)}
+                className="px-4 py-2.5 text-sm font-medium text-stone-600 bg-stone-100 hover:bg-stone-200 rounded-xl transition-colors"
+              >
+                Batal
+              </button>
+            </div>
           </form>
         )}
 
         {isKeluar && (
-          <button style={btnStyle('#43a047')} onClick={onKembaliClick} disabled={actionLoading}>
-            {actionLoading ? 'Memproses...' : '✅ Absensi Kembali'}
+          <button
+            onClick={onKembaliClick}
+            disabled={actionLoading}
+            className="inline-flex items-center gap-2 bg-mil-700 hover:bg-mil-600 active:bg-mil-800 text-white font-semibold px-5 py-2.5 rounded-xl text-sm transition-colors disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-mil-500 focus:ring-offset-2"
+          >
+            <ArrowLeftOnRectangleIcon className="h-5 w-5" />
+            {actionLoading ? 'Memproses...' : 'Absensi Kembali'}
           </button>
         )}
       </div>
 
-      <div style={cardStyle}>
-        <h3 style={{ margin: '0 0 0.75rem' }}>Informasi Prajurit</h3>
+      {/* Profile Info Card */}
+      <div className="bg-white rounded-2xl shadow-card p-6">
+        <h2 className="text-sm font-bold text-stone-700 uppercase tracking-wider mb-4">Informasi Prajurit</h2>
         {profile ? (
-          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-            <tbody>
-              {[['NRP', profile.user?.nrp], ['Nama', profile.user?.nama], ['Pangkat', profile.pangkat], ['Satuan', profile.satuan], ['Jabatan', profile.jabatan]].map(([k, v]) => (
-                <tr key={k}><td style={{ padding: '0.375rem 0', color: '#666', width: 120, verticalAlign: 'top' }}>{k}</td><td style={{ padding: '0.375rem 0', fontWeight: 500 }}>{v || '-'}</td></tr>
-              ))}
-            </tbody>
-          </table>
-        ) : <p style={{ color: '#666' }}>Data prajurit belum tersedia</p>}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {[
+              { label: 'NRP',      value: profile.user?.nrp,  Icon: IdentificationIcon },
+              { label: 'Nama',     value: profile.user?.nama, Icon: UserGroupIcon },
+              { label: 'Pangkat',  value: profile.pangkat,    Icon: UserGroupIcon },
+              { label: 'Satuan',   value: profile.satuan,     Icon: UserGroupIcon },
+              { label: 'Jabatan',  value: profile.jabatan,    Icon: BriefcaseIcon },
+            ].map(({ label, value, Icon }) => (
+              <div key={label} className="flex items-center gap-3 p-3 bg-stone-50 rounded-xl">
+                <Icon className="h-4 w-4 text-stone-400 flex-shrink-0" />
+                <div className="min-w-0">
+                  <p className="text-[10px] text-stone-400 uppercase tracking-wider font-medium">{label}</p>
+                  <p className="text-sm font-semibold text-stone-700 truncate">{value || '-'}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="text-sm text-stone-400">Data prajurit belum tersedia.</p>
+        )}
       </div>
 
       <ConfirmDialog
         open={confirmOpen}
         title={confirmType === 'keluar' ? 'Konfirmasi Absensi Keluar' : 'Konfirmasi Absensi Kembali'}
-        message={confirmType === 'keluar' ? 'Anda akan dicatat keluar dari satuan.' : 'Anda akan dicatat telah kembali ke satuan.'}
-        detail={confirmType === 'keluar'
-          ? `Keperluan: ${form.keperluan}\nTujuan: ${form.tujuan}\nWaktu: ${now}`
-          : `Waktu: ${now}`
-        }
+        message={confirmType === 'keluar' ? `Anda akan dicatat keluar dari satuan.\n\nKeperluan: ${form.keperluan}\nTujuan: ${form.tujuan}` : 'Anda akan dicatat telah kembali ke satuan.'}
         onConfirm={handleConfirm}
         onCancel={() => setConfirmOpen(false)}
-        confirmLabel={confirmType === 'keluar' ? '🚪 Ya, Catat Keluar' : '✅ Ya, Catat Kembali'}
-        confirmColor={confirmType === 'keluar' ? '#ef5350' : '#43a047'}
+        confirmLabel={confirmType === 'keluar' ? 'Ya, Catat Keluar' : 'Ya, Catat Kembali'}
+        confirmVariant={confirmType === 'keluar' ? 'danger' : 'success'}
         loading={actionLoading}
       />
     </div>

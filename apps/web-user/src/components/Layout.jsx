@@ -1,8 +1,23 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Outlet, Link, useNavigate, useLocation } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
+import {
+  ShieldCheckIcon,
+  Squares2X2Icon,
+  ClipboardDocumentListIcon,
+  UserCircleIcon,
+  ArrowRightOnRectangleIcon,
+  Bars3Icon,
+  XMarkIcon,
+} from '@heroicons/react/24/outline';
 import { useAuth } from '../store/auth.store.jsx';
 import { logout } from '../services/auth.service.js';
+
+const navItems = [
+  { path: '/',        label: 'Dashboard', Icon: Squares2X2Icon },
+  { path: '/riwayat', label: 'Riwayat',   Icon: ClipboardDocumentListIcon },
+  { path: '/profil',  label: 'Profil',    Icon: UserCircleIcon },
+];
 
 export default function Layout() {
   const { user, logoutUser } = useAuth();
@@ -10,85 +25,121 @@ export default function Layout() {
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
 
+  // Close mobile menu on navigation
+  useEffect(() => { setMenuOpen(false); }, [location.pathname]);
+
   const handleLogout = async () => {
-    try { await logout(); } catch {}
+    try { await logout(); } catch { /* ignore */ }
     logoutUser();
     navigate('/login');
   };
 
-  const navItems = [
-    { path: '/', label: 'Dashboard' },
-    { path: '/riwayat', label: 'Riwayat' },
-    { path: '/profil', label: 'Profil' },
-  ];
-
-  const linkStyle = (active) => ({
-    color: '#fff',
-    padding: '0 0.75rem',
-    fontWeight: active ? 700 : 500,
-    textDecoration: 'none',
-    opacity: active ? 1 : 0.8,
-    borderBottom: active ? '2px solid #fff' : '2px solid transparent',
-    paddingBottom: 2,
-  });
+  const initials = user?.nama
+    ? user.nama.split(' ').slice(0, 2).map((w) => w[0]).join('').toUpperCase()
+    : 'P';
 
   return (
     <>
       <Toaster position="top-right" toastOptions={{ duration: 4000 }} />
-      <nav style={{ background: '#1a237e', color: '#fff', padding: '0 1.5rem', height: 56, display: 'flex', alignItems: 'center', justifyContent: 'space-between', position: 'sticky', top: 0, zIndex: 100 }}>
-        <span style={{ fontWeight: 700, fontSize: '1.1rem' }}>⚔️ COMBAT</span>
 
-        {/* Desktop nav */}
-        <div className="nav-desktop" style={{ display: 'flex', gap: '0.25rem', alignItems: 'center' }}>
-          {navItems.map(item => (
-            <Link key={item.path} to={item.path} style={linkStyle(location.pathname === item.path)}>{item.label}</Link>
-          ))}
-        </div>
+      {/* ── Top Navbar ── */}
+      <header className="bg-mil-900 text-white sticky top-0 z-50 shadow-md">
+        <div className="max-w-4xl mx-auto px-4 h-14 flex items-center justify-between gap-4">
+          {/* Brand */}
+          <div className="flex items-center gap-2 flex-shrink-0">
+            <ShieldCheckIcon className="h-6 w-6 text-khaki-300" />
+            <span className="font-bold text-sm tracking-wide">COMBAT</span>
+          </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-          <span className="nav-desktop" style={{ fontSize: '0.875rem' }}>{user?.nama}</span>
-          <button onClick={handleLogout} className="nav-desktop" style={{ background: 'rgba(255,255,255,0.15)', border: 'none', color: '#fff', padding: '0.375rem 0.875rem', borderRadius: 4, cursor: 'pointer', fontSize: '0.875rem' }}>Keluar</button>
-          {/* Hamburger */}
+          {/* Desktop nav */}
+          <nav className="hidden sm:flex items-center gap-1">
+            {navItems.map(({ path, label, Icon }) => {
+              const active = location.pathname === path;
+              return (
+                <Link
+                  key={path}
+                  to={path}
+                  className={[
+                    'flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition-all',
+                    active
+                      ? 'bg-khaki-500/20 text-khaki-200 border-b-2 border-khaki-400'
+                      : 'text-white/70 hover:text-white hover:bg-white/10',
+                  ].join(' ')}
+                  aria-current={active ? 'page' : undefined}
+                >
+                  <Icon className="h-4 w-4" />
+                  {label}
+                </Link>
+              );
+            })}
+          </nav>
+
+          {/* Desktop user + logout */}
+          <div className="hidden sm:flex items-center gap-3 flex-shrink-0">
+            <div className="flex items-center gap-2">
+              <div className="w-7 h-7 rounded-full bg-khaki-500 flex items-center justify-center text-white font-bold text-xs">
+                {initials}
+              </div>
+              <span className="text-sm text-white/80 max-w-[120px] truncate">{user?.nama}</span>
+            </div>
+            <button
+              onClick={handleLogout}
+              className="flex items-center gap-1.5 text-sm text-white/70 hover:text-white bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-lg transition-all"
+              aria-label="Keluar"
+            >
+              <ArrowRightOnRectangleIcon className="h-4 w-4" />
+              Keluar
+            </button>
+          </div>
+
+          {/* Mobile hamburger */}
           <button
-            onClick={() => setMenuOpen(v => !v)}
-            className="nav-mobile"
-            style={{ background: 'none', border: 'none', color: '#fff', cursor: 'pointer', fontSize: '1.5rem', lineHeight: 1, display: 'none' }}
+            onClick={() => setMenuOpen((v) => !v)}
+            className="sm:hidden p-2 rounded-lg hover:bg-white/10 transition-colors"
+            aria-expanded={menuOpen}
+            aria-label={menuOpen ? 'Tutup menu' : 'Buka menu'}
           >
-            {menuOpen ? '✕' : '☰'}
+            {menuOpen ? <XMarkIcon className="h-6 w-6" /> : <Bars3Icon className="h-6 w-6" />}
           </button>
         </div>
-      </nav>
 
-      {/* Mobile dropdown */}
-      {menuOpen && (
-        <div className="nav-mobile" style={{ display: 'none', background: '#1a237e', borderTop: '1px solid rgba(255,255,255,0.2)', padding: '0.5rem 0', zIndex: 99, position: 'relative' }}>
-          {navItems.map(item => (
-            <Link
-              key={item.path}
-              to={item.path}
-              onClick={() => setMenuOpen(false)}
-              style={{ display: 'block', padding: '0.75rem 1.5rem', color: location.pathname === item.path ? '#fff' : 'rgba(255,255,255,0.8)', fontWeight: location.pathname === item.path ? 600 : 400, textDecoration: 'none', background: location.pathname === item.path ? 'rgba(255,255,255,0.1)' : 'none' }}
-            >
-              {item.label}
-            </Link>
-          ))}
-          <div style={{ padding: '0.75rem 1.5rem', borderTop: '1px solid rgba(255,255,255,0.15)', marginTop: '0.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ color: 'rgba(255,255,255,0.8)', fontSize: '0.875rem' }}>{user?.nama}</span>
-            <button onClick={handleLogout} style={{ background: 'rgba(255,255,255,0.15)', border: 'none', color: '#fff', padding: '0.375rem 0.875rem', borderRadius: 4, cursor: 'pointer', fontSize: '0.875rem' }}>Keluar</button>
+        {/* Mobile dropdown menu */}
+        {menuOpen && (
+          <div className="sm:hidden bg-mil-800 border-t border-white/10">
+            <nav className="py-1 space-y-0.5 px-3">
+              {navItems.map(({ path, label, Icon }) => {
+                const active = location.pathname === path;
+                return (
+                  <Link
+                    key={path}
+                    to={path}
+                    className={[
+                      'flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium transition-all',
+                      active ? 'bg-khaki-500/20 text-khaki-200' : 'text-white/70 hover:text-white hover:bg-white/10',
+                    ].join(' ')}
+                  >
+                    <Icon className="h-4 w-4" />
+                    {label}
+                  </Link>
+                );
+              })}
+            </nav>
+            <div className="px-4 py-3 border-t border-white/10 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <div className="w-7 h-7 rounded-full bg-khaki-500 flex items-center justify-center text-white font-bold text-xs">{initials}</div>
+                <span className="text-sm text-white/70 truncate max-w-[160px]">{user?.nama}</span>
+              </div>
+              <button onClick={handleLogout} className="flex items-center gap-1.5 text-xs text-white/70 hover:text-white bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-lg transition-all">
+                <ArrowRightOnRectangleIcon className="h-4 w-4" />
+                Keluar
+              </button>
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </header>
 
-      <main style={{ maxWidth: 960, margin: '2rem auto', padding: '0 1rem' }}>
-        <style>{`
-          @media (min-width: 641px) {
-            .nav-mobile { display: none; }
-          }
-          @media (max-width: 640px) {
-            .nav-desktop { display: none; }
-            .nav-mobile { display: block; }
-          }
-        `}</style>
+      {/* ── Main content ── */}
+      <main className="max-w-4xl mx-auto px-4 py-6">
         <Outlet />
       </main>
     </>
