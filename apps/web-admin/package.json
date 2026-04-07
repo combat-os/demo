@@ -3,6 +3,10 @@
   "version": "1.0.0",
   "description": "COMBAT - Aplikasi Admin",
   "type": "module",
+  "engines": {
+    "node": "18.x",
+    "npm": ">=9.0.0"
+  },
   "scripts": {
     "dev": "vite --port 5174",
     "build": "vite build",
