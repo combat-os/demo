@@ -44,8 +44,8 @@ export default function PrajuritModal({ open, onClose, onSubmit, initialData, av
     setFotoPreview(URL.createObjectURL(file));
   };
 
-  // Only allow safe URLs
-  const safeFotoSrc = fotoPreview && /^(blob:|https?:|data:image\/)/.test(fotoPreview) ? fotoPreview : null;
+  // Only allow blob: or https?:// URLs — data: URLs excluded to prevent SVG+JS injection
+  const safeFotoSrc = fotoPreview && /^(blob:|https?:\/\/)/.test(fotoPreview) ? fotoPreview : null;
 
   const handleSubmit = async (e) => {
     e.preventDefault();

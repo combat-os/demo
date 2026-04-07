@@ -16,6 +16,12 @@ export function SkeletonCard() {
   );
 }
 
+/**
+ * Generates a pseudo-random skeleton bar width (60%–100%) based on row/col indices
+ * to create a natural-looking staggered shimmer effect.
+ */
+const skeletonWidth = (r, c, cols) => `${60 + ((r * cols + c) * 17) % 40}%`;
+
 export function SkeletonTable({ rows = 5, cols = 6 }) {
   return (
     <div className="bg-white rounded-xl shadow-card overflow-hidden">
@@ -36,7 +42,7 @@ export function SkeletonTable({ rows = 5, cols = 6 }) {
           style={{ gridTemplateColumns: `repeat(${cols}, 1fr)` }}
         >
           {Array.from({ length: cols }).map((_, c) => (
-            <div key={c} className="h-3.5 shimmer rounded" style={{ width: `${60 + ((r * cols + c) * 17) % 40}%` }} />
+            <div key={c} className="h-3.5 shimmer rounded" style={{ width: skeletonWidth(r, c, cols) }} />
           ))}
         </div>
       ))}

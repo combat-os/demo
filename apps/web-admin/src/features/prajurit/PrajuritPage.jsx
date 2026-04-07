@@ -124,10 +124,13 @@ export default function PrajuritPage() {
       {/* Table */}
       {loading ? (
         <div className="bg-white rounded-xl shadow-card overflow-hidden">
+          {/* Skeleton rows — width varies per column to simulate realistic content */}
           {[...Array(5)].map((_, i) => (
             <div key={i} className="flex gap-4 px-4 py-3 border-b border-stone-100 last:border-0">
               <div className="w-8 h-8 shimmer rounded-full flex-shrink-0" />
-              {[...Array(6)].map((__, j) => <div key={j} className="h-4 shimmer rounded flex-1" style={{ maxWidth: `${60 + (j * 15) % 40}%` }} />)}
+              {[...Array(6)].map((__, j) => (
+                <div key={j} className="h-4 shimmer rounded flex-1" style={{ maxWidth: `${60 + (j * 15) % 40}%` }} />
+              ))}
             </div>
           ))}
         </div>
